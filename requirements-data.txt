@@ -1,0 +1,4 @@
+# Only needed to reproduce reference downloads and the corrected Stereo export.
+-r requirements.txt
+h5py>=3.10,<4
+gdown>=5,<7
