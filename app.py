@@ -23,8 +23,8 @@ button[kind="primary"] {background:#0F766E;border-color:#0F766E}
 """, unsafe_allow_html=True)
 
 BENCHMARKS = {
-    "hln_spatialglue": ("HLN", 10, "RNA · ADT · Tissue image · Coordinates"),
-    "mouse_brain_spatialglue": ("Mouse Brain", 15, "RNA · ATAC · Coordinates"),
+    "hln": ("HLN", 10, "RNA · ADT · Tissue image · Coordinates"),
+    "mouse": ("Mouse Brain", 15, "RNA · ATAC · Tissue image · Coordinates"),
     "spots": ("SPOTS", 5, "RNA · Tissue image · Coordinates"),
     "stereo": ("Stereo-CITE-seq", 5, "RNA · Coordinates"),
     "sim": ("SpatialGlue Sim", 5, "RNA · Ground-truth map · Coordinates"),
