@@ -76,6 +76,11 @@ def load_dataset(alias, data_dir=None):
     if name not in DATASETS.values():
         raise ValueError(f"Unknown dataset {alias!r}. Choose from {', '.join(DATASETS)}.")
     folder = Path(data_dir or DEFAULT_DATA_ROOT) / name
+    if not folder.exists():
+        raise OSError(
+            f"Dataset folder is missing: {folder}. Restore the untracked data_reference/ benchmark bundle "
+            "or pass --data-dir pointing to a directory containing the requested dataset."
+        )
     molecular = loadmat(folder / "modality_1_gene_expression/gene_expression.mat")
     spatial = loadmat(folder / "modality_3_spatial_coords/spatial_coords.mat")
     coords = spatial["spatial_coords"]
