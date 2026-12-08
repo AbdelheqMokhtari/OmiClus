@@ -117,14 +117,20 @@ if dataset is not None:
         dimensions = st.number_input("PCA/view dimensions", 1, 256, 32)
         neighbors = st.number_input("Spatial neighbors", 1, 100, 6)
         iterations = st.number_input("Maximum iterations", 1, 500, 30)
+        tolerance = st.number_input("Convergence tolerance", min_value=0.0, value=1e-6, format="%.1e")
         temperature = st.number_input("View-weight temperature", min_value=.001, value=10.0)
+        normalization = st.selectbox("Expression normalization", ["auto", "counts", "none"],
+                                     help="Auto detects count-like matrices; use none for already transformed data.")
         radius = st.number_input("Image patch radius", 1, 256, 32)
         seed = st.number_input("Random seed", min_value=0, value=0)
-    signature = repr((mode, alias, k, strategy, dimensions, neighbors, iterations, temperature, radius, seed, str(dataset.image)))
+    signature = repr((mode, alias, k, strategy, dimensions, neighbors, iterations, tolerance, temperature,
+                      normalization, radius, seed, str(dataset.image)))
     if run_button:
         try:
             with st.spinner("Constructing views and finding spatial domains…"):
-                result = run(dataset, k=int(k), selection=strategy, dimensions=int(dimensions), neighbors=int(neighbors), max_iter=int(iterations), temperature=temperature, seed=int(seed), patch_radius=int(radius))
+                result = run(dataset, k=int(k), selection=strategy, dimensions=int(dimensions), neighbors=int(neighbors),
+                             max_iter=int(iterations), tolerance=float(tolerance), temperature=temperature, seed=int(seed),
+                             normalization=normalization, patch_radius=int(radius))
                 mat = BytesIO(); write_mat(mat, result, dataset)
                 csv = "spot_id,cluster\n" + "\n".join(f"{spot},{label}" for spot, label in zip(dataset.spot_ids, result.result.labels))
                 st.session_state.analysis = {"signature": signature, "result": result, "dataset": dataset, "mat": mat.getvalue(), "csv": csv}
