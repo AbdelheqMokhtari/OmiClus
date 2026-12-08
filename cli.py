@@ -21,8 +21,8 @@ REFERENCE_DATA_ROOT = ROOT / "data_reference" if (ROOT / "data_reference").exist
 CLI_DATASET_ALIASES = {
     # The paper-comparison names use the released SpatialGlue inputs. The old
     # aliases remain available through hln_views/mouse_brain_anterior.
-    "hln": "hln_spatialglue", "hln_reference": "hln_spatialglue",
-    "mouse": "mouse_brain_spatialglue", "mb_reference": "mouse_brain_spatialglue",
+    "hln": "hln", "hln_reference": "hln",
+    "mouse": "mouse_brain", "mb_reference": "mouse_brain",
 }
 
 
@@ -59,12 +59,10 @@ def _attach_image(dataset, alias, image_arg, data_dir):
             raise ValueError(f"Image file does not exist: {image}")
         dataset.image = image
         return
-    if alias == "hln":
-        raise ValueError("The SpatialGlue HLN benchmark has no barcode-matched histology image; pass an explicit custom image path if appropriate.")
     # CLI aliases may be renamed to their canonical output name (for example
     # ``hln`` is reported as ``hln`` while its source folder is
     # ``hln_spatialglue``). Resolve the source folder from the alias first.
-    source_name = {"hln": "hln_spatialglue", "mouse": "mouse_brain_spatialglue"}.get(alias, dataset.name)
+    source_name = {"hln": "hln", "mouse": "mouse_brain"}.get(alias, dataset.name)
     folder = root / source_name
     for candidate in (folder / "modality_2_images/hires.png", folder / "modality_2_images/tissue_hires_image.png",
                       folder / "modality_2_images/lowres.png", folder / "modality_2_images/tissue_lowres_image.png"):

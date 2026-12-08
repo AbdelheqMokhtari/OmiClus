@@ -8,11 +8,11 @@ from scipy.io import loadmat
 from .labels import label_vector, find_mat_labels, align_reference
 
 DATASETS = {
-    "hln": "hln_views", "mouse": "mouse_brain_anterior",
-    "hln_reference": "hln_spatialglue", "mb_reference": "mouse_brain_spatialglue",
+    "hln": "hln", "mouse": "mouse_brain",
+    "hln_reference": "hln", "mb_reference": "mouse_brain",
     "hln_spatialglue": "hln_spatialglue", "mouse_brain_spatialglue": "mouse_brain_spatialglue",
-    "sim": "spatialglue_sim", "stereo": "stereo_cite_seq",
-    "spots": "spots_spleen_rep1",
+    "sim": "simulation", "stereo": "stereo_cite_seq_thymus",
+    "spots": "spots_spleen",
 }
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA_ROOT = ROOT / "data_reference" if (ROOT / "data_reference").exists() else ROOT / "data"
@@ -75,7 +75,14 @@ def load_dataset(alias, data_dir=None):
     name = DATASETS.get(alias, alias)
     if name not in DATASETS.values():
         raise ValueError(f"Unknown dataset {alias!r}. Choose from {', '.join(DATASETS)}.")
-    folder = Path(data_dir or DEFAULT_DATA_ROOT) / name
+    base = Path(data_dir or DEFAULT_DATA_ROOT)
+    folder = base / name
+    # Keep compatibility with older temporary fixtures and explicitly named
+    # legacy folders while preferring the restored canonical data/ tree.
+    legacy = {"hln": "hln_views", "mouse": "mouse_brain_anterior", "sim": "spatialglue_sim",
+              "stereo": "stereo_cite_seq", "spots": "spots_spleen"}
+    if not folder.exists() and alias in legacy:
+        name, folder = legacy[alias], base / legacy[alias]
     if not folder.exists():
         raise OSError(
             f"Dataset folder is missing: {folder}. Restore the untracked data_reference/ benchmark bundle "
@@ -125,7 +132,7 @@ def load_dataset(alias, data_dir=None):
                 if not np.allclose(coords[common], [lookup[target_ids[i]] for i in common], atol=1e-8, rtol=0):
                     raise ValueError("Reference coordinates do not match this sample.")
     extras = {key: molecular[key] for key in ("adt", "atac", "protein") if key in molecular}
-    image, scale = None, 1.0
+    image, scale, image_coords = None, 1.0, None
     # Explicit histology allowlist: never use overview or ground-truth maps as input.
     # The SpatialGlue HLN export has no barcode-matched histology image. The
     # similarly named 10x image kept in data_reference is external and must
@@ -138,6 +145,19 @@ def load_dataset(alias, data_dir=None):
             key = "tissue_lowres_scalef" if "lowres" in filename else "tissue_hires_scalef"
             scale = float(np.asarray(spatial.get(key, [[1.0]])).item())
             break
+    if image is not None and "pixel_coords_fullres" in spatial:
+        pixels = np.asarray(spatial["pixel_coords_fullres"], dtype=float)
+        from PIL import Image
+        width, height = Image.open(image).size
+        # Some GEO HLN exports store full-resolution (row, col) coordinates,
+        # while the supplied hires PNG is (width, height). Convert them once
+        # here so every renderer receives image-pixel coordinates.
+        if pixels[:, 0].max() > height * 1.5 or pixels[:, 1].max() > width * 1.5:
+            image_coords = np.column_stack((pixels[:, 1] * width / 11520.0,
+                                            pixels[:, 0] * height / 11360.0))
+        else:
+            image_coords = pixels
+        scale = 1.0
     evaluation_references = {}
     evaluation_path = folder / "evaluation_labels.mat"
     if evaluation_path.exists():
@@ -146,7 +166,6 @@ def load_dataset(alias, data_dir=None):
         for key in ("rna_clusters", "atac_clusters"):
             if key in evaluation:
                 evaluation_references[key] = align_reference(evaluation[key], evaluation_ids, target_ids)
-    image_coords = None
     positions = folder / "modality_2_images/tissue_positions_list.csv"
     if positions.exists() and image is not None:
         import csv
