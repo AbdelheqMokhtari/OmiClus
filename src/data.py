@@ -122,7 +122,11 @@ def load_dataset(alias, data_dir=None):
     extras = {key: molecular[key] for key in ("adt", "atac", "protein") if key in molecular}
     image, scale = None, 1.0
     # Explicit histology allowlist: never use overview or ground-truth maps as input.
-    for filename in ("hires.png", "tissue_hires_image.png", "lowres.png", "tissue_lowres_image.png"):
+    # The SpatialGlue HLN export has no barcode-matched histology image. The
+    # similarly named 10x image kept in data_reference is external and must
+    # never silently become an input modality for this benchmark.
+    image_filenames = () if name == "hln_spatialglue" else ("hires.png", "tissue_hires_image.png", "lowres.png", "tissue_lowres_image.png")
+    for filename in image_filenames:
         candidate = folder / "modality_2_images" / filename
         if candidate.exists():
             image = candidate

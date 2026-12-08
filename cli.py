@@ -59,6 +59,8 @@ def _attach_image(dataset, alias, image_arg, data_dir):
             raise ValueError(f"Image file does not exist: {image}")
         dataset.image = image
         return
+    if alias == "hln":
+        raise ValueError("The SpatialGlue HLN benchmark has no barcode-matched histology image; pass an explicit custom image path if appropriate.")
     # CLI aliases may be renamed to their canonical output name (for example
     # ``hln`` is reported as ``hln`` while its source folder is
     # ``hln_spatialglue``). Resolve the source folder from the alias first.
