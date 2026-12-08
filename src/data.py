@@ -145,14 +145,18 @@ def load_dataset(alias, data_dir=None):
             key = "tissue_lowres_scalef" if "lowres" in filename else "tissue_hires_scalef"
             scale = float(np.asarray(spatial.get(key, [[1.0]])).item())
             break
-    if image is not None and "pixel_coords_fullres" in spatial:
-        pixels = np.asarray(spatial["pixel_coords_fullres"], dtype=float)
+    if image is not None and ("pixel_coords_hires" in spatial or "pixel_coords_fullres" in spatial):
+        # Hires images must use the released hires coordinates when present;
+        # using full-resolution centers against a hires PNG causes systematic
+        # out-of-bounds patches (notably in SPOTS).
+        coord_key = "pixel_coords_hires" if "pixel_coords_hires" in spatial else "pixel_coords_fullres"
+        pixels = np.asarray(spatial[coord_key], dtype=float)
         from PIL import Image
         width, height = Image.open(image).size
         # Some GEO HLN exports store full-resolution (row, col) coordinates,
         # while the supplied hires PNG is (width, height). Convert them once
         # here so every renderer receives image-pixel coordinates.
-        if pixels[:, 0].max() > height * 1.5 or pixels[:, 1].max() > width * 1.5:
+        if coord_key == "pixel_coords_fullres" and (pixels[:, 0].max() > height * 1.5 or pixels[:, 1].max() > width * 1.5):
             image_coords = np.column_stack((pixels[:, 1] * width / 11520.0,
                                             pixels[:, 0] * height / 11360.0))
         else:
