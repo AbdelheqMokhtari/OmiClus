@@ -16,6 +16,7 @@ DEFAULT_K = {
     "spots": 5, "spots_spleen_rep1": 5,
     "hln_spatialglue": 10, "mouse_brain_spatialglue": 15,
 }
+REFERENCE_DATA_ROOT = ROOT / "data_reference" if (ROOT / "data_reference").exists() else ROOT / "data"
 
 CLI_DATASET_ALIASES = {
     # The paper-comparison names use the released SpatialGlue inputs. The old
@@ -58,16 +59,25 @@ def _attach_image(dataset, alias, image_arg, data_dir):
             raise ValueError(f"Image file does not exist: {image}")
         dataset.image = image
         return
-    folder = root / dataset.name
+    # CLI aliases may be renamed to their canonical output name (for example
+    # ``hln`` is reported as ``hln`` while its source folder is
+    # ``hln_spatialglue``). Resolve the source folder from the alias first.
+    source_name = {"hln": "hln_spatialglue", "mouse": "mouse_brain_spatialglue"}.get(alias, dataset.name)
+    folder = root / source_name
     for candidate in (folder / "modality_2_images/hires.png", folder / "modality_2_images/tissue_hires_image.png",
                       folder / "modality_2_images/lowres.png", folder / "modality_2_images/tissue_lowres_image.png"):
         if candidate.exists():
             dataset.image = candidate
+            scale_file = folder / "scalefactors_json.json"
+            if scale_file.exists():
+                factors = json.loads(scale_file.read_text())
+                key = "tissue_lowres_scalef" if "lowres" in candidate.name else "tissue_hires_scalef"
+                dataset.image_scale = float(factors["spot_diameter_fullres"]) * float(factors[key])
             return
     # The released SpatialGlue h5ad contains grid coordinates but no image.
     # These are the matching 10x full-resolution images supplied with the repo.
-    big_images = {"hln": root / "V1_Human_Lymph_Node/image.tif",
-                  "mouse": root / "V1_Mouse_Brain_Sagittal_Anterior/image.tif"}
+    big_images = {"hln": ROOT / "data/V1_Human_Lymph_Node/image.tif",
+                  "mouse": ROOT / "data/V1_Mouse_Brain_Sagittal_Anterior/image.tif"}
     image = big_images.get(alias)
     if image is None or not image.exists():
         raise ValueError(f"No automatic histology image is configured for {alias}; pass --image PATH.")
@@ -101,7 +111,7 @@ def _save_cli_result(result, dataset, base_dir, timestamp, plots=True):
 def parser():
     p = argparse.ArgumentParser(description="Spatial multi-omics clustering with PyTorch LMGEC")
     p.add_argument("--dataset", default="hln", help="hln, mouse, sim, stereo, spots, folder name, or all")
-    p.add_argument("--data-dir", type=Path, default=ROOT / "data")
+    p.add_argument("--data-dir", type=Path, default=REFERENCE_DATA_ROOT)
     p.add_argument("--k", "--K", "-K", type=int, help="Number of clusters (HLN defaults to 10; override explicitly when needed)")
     p.add_argument("--views", default="all", help="molecular, raw, propagated, all, or comma-separated names (default: all available views)")
     p.add_argument("--dimensions", type=int, default=32)

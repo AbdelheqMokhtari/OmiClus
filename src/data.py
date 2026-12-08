@@ -15,6 +15,7 @@ DATASETS = {
     "spots": "spots_spleen_rep1",
 }
 ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_DATA_ROOT = ROOT / "data_reference" if (ROOT / "data_reference").exists() else ROOT / "data"
 
 
 def strings(value):
@@ -73,7 +74,7 @@ def load_dataset(alias, data_dir=None):
     name = DATASETS.get(alias, alias)
     if name not in DATASETS.values():
         raise ValueError(f"Unknown dataset {alias!r}. Choose from {', '.join(DATASETS)}.")
-    folder = Path(data_dir or ROOT / "data") / name
+    folder = Path(data_dir or DEFAULT_DATA_ROOT) / name
     molecular = loadmat(folder / "modality_1_gene_expression/gene_expression.mat")
     spatial = loadmat(folder / "modality_3_spatial_coords/spatial_coords.mat")
     coords = spatial["spatial_coords"]
