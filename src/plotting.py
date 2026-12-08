@@ -21,13 +21,14 @@ def distribution_plot(labels):
 
 def spatial_plot(dataset, labels):
     fig, ax = plt.subplots(figsize=(7, 6), constrained_layout=True)
-    coords = dataset.coords.copy()
+    coords = (np.asarray(dataset.image_coords).copy() if dataset.image_coords is not None else dataset.coords.copy())
     if dataset.image is not None:
         if hasattr(dataset.image, "seek"):
             dataset.image.seek(0)
         tissue = Image.open(dataset.image).convert("RGB")
         ax.imshow(tissue)
-        coords *= dataset.image_scale
+        if dataset.image_coords is None:
+            coords *= dataset.image_scale
     cmap = plt.get_cmap("tab20", int(max(labels)) + 1)
     points = ax.scatter(coords[:, 0], coords[:, 1], c=labels, cmap=cmap, s=10, alpha=0.8,
                         vmin=-0.5, vmax=max(labels) + 0.5)

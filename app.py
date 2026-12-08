@@ -37,7 +37,9 @@ def cluster_figure(dataset, labels, opacity=70, point_size=14):
     from PIL import Image
     fig, ax = plt.subplots(figsize=(7, 6), constrained_layout=True)
     ax.imshow(Image.open(dataset.image).convert("RGB"), alpha=max(0, 1 - opacity / 100))
-    coords = np.asarray(dataset.coords) * dataset.image_scale
+    coords = np.asarray(dataset.image_coords if dataset.image_coords is not None else dataset.coords)
+    if dataset.image_coords is None:
+        coords = coords * dataset.image_scale
     cmap = plt.get_cmap("tab20", int(max(labels)) + 1)
     ax.scatter(coords[:, 0], coords[:, 1], c=labels, cmap=cmap, s=point_size,
                alpha=max(.15, opacity / 100), vmin=-.5, vmax=max(labels) + .5)
@@ -91,7 +93,7 @@ if dataset is not None:
     m4.metric("Tissue image", "Available" if dataset.image is not None else "Not attached")
     annotation = reference_summary(dataset)
     if dataset.image is not None:
-        st.image(dataset.image, caption="Raw tissue image · before clustering", use_container_width=True)
+        st.image(dataset.image, caption="Raw tissue image · before clustering", width="stretch")
     else:
         st.info("No microscope image is attached to this benchmark. The raw coordinate map is shown instead.")
         st.pyplot(spatial_plot(dataset, np.zeros(len(dataset.coords), dtype=int)), clear_figure=True)
@@ -99,7 +101,7 @@ if dataset is not None:
     c1, c2, c3 = st.columns([1, 2, 1])
     k = c1.number_input("Clusters (K)", min_value=2, value=int(default_k), step=1)
     strategy = c2.selectbox("View strategy", ["all", "propagated", "raw", "molecular"], format_func=lambda x: {"all":"Combined local + propagated (X1 + X2 + H1 + H2)", "propagated":"Propagated views (H1 + H2)", "raw":"Precomputed / raw views", "molecular":"Molecular only"}[x])
-    run_button = c3.button("Run Spatial Clustering", type="primary", use_container_width=True)
+    run_button = c3.button("Run Spatial Clustering", type="primary", width="stretch")
     with st.expander("Advanced Graph & View Settings"):
         dimensions = st.number_input("PCA/view dimensions", 1, 256, 32)
         neighbors = st.number_input("Spatial neighbors", 1, 100, 6)

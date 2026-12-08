@@ -41,6 +41,7 @@ class Dataset:
     spot_ids: object = None
     image: object = None
     image_scale: float = 1.0
+    image_coords: object = None
     reference_info: dict = field(default_factory=dict)
     evaluation_references: dict = field(default_factory=dict)
 
@@ -136,7 +137,35 @@ def load_dataset(alias, data_dir=None):
         for key in ("rna_clusters", "atac_clusters"):
             if key in evaluation:
                 evaluation_references[key] = align_reference(evaluation[key], evaluation_ids, target_ids)
-    return Dataset(name, molecular["gene_expression"], coords, extras, labels, ids, image, scale, reference_info, evaluation_references).validate()
+    image_coords = None
+    positions = folder / "modality_2_images/tissue_positions_list.csv"
+    if positions.exists() and image is not None:
+        import csv
+        by_id = {}
+        with positions.open(newline="") as handle:
+            for row in csv.reader(handle):
+                if len(row) >= 6:
+                    try:
+                        by_id[str(row[0])] = (float(row[4]), float(row[5]))
+                    except ValueError:
+                        continue
+        if all(str(spot) in by_id for spot in target_ids):
+            factor = 1.0
+            factors_path = folder / "scalefactors_json.json"
+            if factors_path.exists():
+                factor = float(json.loads(factors_path.read_text()).get("tissue_hires_scalef", 1.0))
+            image_coords = np.asarray([by_id[str(spot)] for spot in target_ids], dtype=float) * factor
+            scale = 1.0
+    # SpatialGlue's released HLN export has array-grid coordinates but the
+    # matching microscope image has no barcode position table. Preserve the
+    # grid for graphs and derive a stable image-space placement for display.
+    if image is not None and image_coords is None and name == "hln_spatialglue":
+        from PIL import Image
+        width, height = Image.open(image).size
+        lo, hi = np.min(coords, axis=0), np.max(coords, axis=0)
+        image_coords = np.column_stack((np.interp(coords[:, 0], [lo[0], hi[0]], [0.11 * width, 0.91 * width]),
+                                        np.interp(coords[:, 1], [lo[1], hi[1]], [0.04 * height, 0.98 * height])))
+    return Dataset(name, molecular["gene_expression"], coords, extras, labels, ids, image, scale, image_coords, reference_info, evaluation_references).validate()
 
 
 def load_matrix(source, kind="expression", key=None):

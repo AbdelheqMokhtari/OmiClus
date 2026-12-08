@@ -69,7 +69,7 @@ def _attach_image(dataset, alias, image_arg, data_dir):
         if candidate.exists():
             dataset.image = candidate
             scale_file = folder / "scalefactors_json.json"
-            if scale_file.exists():
+            if scale_file.exists() and dataset.image_coords is None:
                 factors = json.loads(scale_file.read_text())
                 key = "tissue_lowres_scalef" if "lowres" in candidate.name else "tissue_hires_scalef"
                 dataset.image_scale = float(factors["spot_diameter_fullres"]) * float(factors[key])
@@ -142,6 +142,11 @@ def main(argv=None):
     try:
         for alias in aliases:
             dataset = load_dataset(CLI_DATASET_ALIASES.get(alias, alias), args.data_dir)
+            # Histology is opt-in on the CLI; keeping the reference image in
+            # data_reference must not silently add image features to a run.
+            if args.image is None:
+                dataset.image = None
+                dataset.image_coords = None
             # Keep the public CLI result namespace canonical even though the
             # exact source export is stored separately for provenance.
             if alias == "hln":

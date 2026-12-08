@@ -126,7 +126,9 @@ def build_views(dataset, selection="molecular", dimensions=32, neighbors=6, seed
             views[name] = molecular_view(value, dimensions, seed=seed, normalization=normalization)
             descriptions[name] = f"Separate {key.upper()} molecular view: {normalization_text}; variable features, scaled PCA/SVD"
     if visual:
-        features = image_view(dataset.image, dataset.coords, dataset.image_scale, patch_radius)
+        image_coords = dataset.image_coords if dataset.image_coords is not None else dataset.coords
+        image_scale = 1.0 if dataset.image_coords is not None else dataset.image_scale
+        features = image_view(dataset.image, image_coords, image_scale, patch_radius)
         views["X2"] = molecular_view(features, dimensions, seed=seed, normalization="none")
         descriptions["X2"] = "ImageNet-pretrained ResNet18 spot patches, reduced with PCA; not a tissue-specific model"
     for key in list(views):
