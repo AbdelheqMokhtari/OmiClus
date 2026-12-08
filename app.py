@@ -48,6 +48,17 @@ def cluster_figure(dataset, labels, opacity=70, point_size=14):
     return fig
 
 
+def coordinate_preview(dataset):
+    """Show the raw spatial grid without implying any discovered clusters."""
+    fig, ax = plt.subplots(figsize=(7, 6), constrained_layout=True)
+    coords = np.asarray(dataset.coords)
+    ax.scatter(coords[:, 0], coords[:, 1], s=12, color="#0F766E", alpha=.65)
+    ax.invert_yaxis()
+    ax.set_aspect("equal")
+    ax.set(title="Raw spatial grid · before clustering", xlabel="x", ylabel="y")
+    return fig
+
+
 def upload_dataset():
     st.markdown('<div class="lab-card"><span class="lab-kicker">Custom upload</span><br><span class="lab-muted">Use matching spot order in expression and coordinates.</span></div>', unsafe_allow_html=True)
     a, b, c = st.columns(3)
@@ -70,7 +81,7 @@ st.write("A clear view of how molecular activity and tissue location combine to 
 mode = st.radio("Workspace", ["Explore Benchmark Datasets", "Upload your own"], format_func=lambda value: "Upload Your Own Tissue & Data" if value == "Upload your own" else value, horizontal=True, label_visibility="collapsed")
 dataset, alias = None, "custom"
 if mode == "Explore Benchmark Datasets":
-    alias = st.selectbox("Benchmark dataset", list(BENCHMARKS), format_func=lambda key: BENCHMARKS[key][0])
+    alias = st.selectbox("Benchmark dataset", list(BENCHMARKS), index=2, format_func=lambda key: BENCHMARKS[key][0])
     label, default_k, modalities = BENCHMARKS[alias]
     st.caption(f"{modalities}  ·  reference data: `{DEFAULT_DATA_ROOT}`")
     try:
@@ -95,8 +106,8 @@ if dataset is not None:
     if dataset.image is not None:
         st.image(dataset.image, caption="Raw tissue image · before clustering", width="stretch")
     else:
-        st.info("No microscope image is attached to this benchmark. The raw coordinate map is shown instead.")
-        st.pyplot(spatial_plot(dataset, np.zeros(len(dataset.coords), dtype=int)), clear_figure=True)
+        st.info("No microscope image is attached to this benchmark. The raw spatial grid is shown instead; no clusters have been assigned yet.")
+        st.pyplot(coordinate_preview(dataset), clear_figure=True)
     st.markdown('<div class="lab-card"><span class="lab-kicker">Run analysis</span></div>', unsafe_allow_html=True)
     c1, c2, c3 = st.columns([1, 2, 1])
     k = c1.number_input("Clusters (K)", min_value=2, value=int(default_k), step=1)
