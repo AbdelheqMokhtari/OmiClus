@@ -115,7 +115,7 @@ if dataset is not None:
     with raw_right:
         st.markdown('<div class="lab-card"><span class="lab-kicker">02 · Spatial coordinates</span></div>', unsafe_allow_html=True)
         st.pyplot(coordinate_preview(dataset), clear_figure=True)
-    st.markdown('<div class="lab-card"><span class="lab-kicker">03 · Analysis recipe</span><br><span class="lab-muted">Choose the representations, preprocessing, graph, and K together. One action prepares the views and trains LMGEC.</span></div>', unsafe_allow_html=True)
+    st.markdown('<div class="lab-card"><span class="lab-kicker">03 · Analysis recipe</span><br><span class="lab-muted">Start with raw data. Configure preprocessing and graph construction first; choose representations only after they exist.</span></div>', unsafe_allow_html=True)
     reference_k = int(len(np.unique(dataset.labels))) if dataset.labels is not None else int(default_k)
     reference_k = max(2, min(reference_k, min(30, len(dataset.coords) - 1)))
     k = st.slider("Number of clusters (K)", min_value=2, max_value=min(30, len(dataset.coords) - 1), value=reference_k, step=1)
