@@ -62,6 +62,9 @@ Or simply run `make install` once `.venv` exists.
 
 ## Supported Benchmark Datasets
 
+The standardized benchmark datasets (`data/`) can be downloaded and prepared from:
+👉 **[Spatial-Multi-Omics-Data-Loaders-and-Viewers](https://github.com/AbdelheqMokhtari/Spatial-Multi-Omics-Data-Loaders-and-Viewers)**
+
 | Dataset | Spots | Modalities | Tissue Image | Reference Domains |
 | --- | --- | --- | --- | --- |
 | `hln` | 3,484 | RNA (18,085), ADT (31) | Visium CytAssist H&E | 10 classes (`1..10`) |
