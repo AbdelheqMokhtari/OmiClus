@@ -1,5 +1,11 @@
 data/
 .venv/
-
-__pycache__
-.pytest_cache
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+outputs_local/
+results/
+frontend/node_modules/
+frontend/dist/
+frontend/public/demo-data/
