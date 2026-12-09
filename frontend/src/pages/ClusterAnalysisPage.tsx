@@ -4,7 +4,7 @@ import { BarChart3, Save, Trash2 } from "lucide-react";
 import type { Data, Layout } from "plotly.js";
 import { api } from "@/services/apiClient";
 import { useAppStore } from "@/stores/useAppStore";
-import { formatMetricWithStd, getClusterColor } from "@/utils/colors";
+import { formatMetricWithStd, getChartTheme, getClusterColor } from "@/utils/colors";
 import { PlotlyChart } from "@/components/PlotlyChart";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { SampleInspector } from "@/components/SampleInspector";
@@ -50,7 +50,7 @@ export const ClusterAnalysisPage: React.FC = () => {
   // Side-by-side Predicted vs Reference plots
   const sideBySidePlots = useMemo(() => {
     if (!result) return null;
-    const isDark = theme === "dark";
+    const ct = getChartTheme(theme);
     const useImageCoords =
       compareMode === "spatial" && Boolean(datasetDetail?.has_image) && Boolean(result.image_coords);
     const coords =
@@ -88,7 +88,7 @@ export const ClusterAnalysisPage: React.FC = () => {
               x: xs,
               y: ys,
               customdata,
-              marker: { color: getClusterColor(idx), size: 5.5, opacity: 0.85 },
+              marker: { color: getClusterColor(idx, theme), size: 5.5, opacity: 0.85 },
             });
           }
         });
@@ -112,7 +112,7 @@ export const ClusterAnalysisPage: React.FC = () => {
               y: ys,
               customdata,
               marker: {
-                color: getClusterColor(result.cluster_color_indices?.[c] ?? c),
+                color: getClusterColor(result.cluster_color_indices?.[c] ?? c, theme),
                 size: 5.5,
                 opacity: 0.85,
               },
@@ -125,17 +125,19 @@ export const ClusterAnalysisPage: React.FC = () => {
 
     const makeLayout = (title: string): Partial<Layout> => {
       const lo: Partial<Layout> = {
-        title: { text: title, font: { size: 12 } },
+        title: { text: title, font: { size: 12, color: ct.text } },
         margin: { t: 32, r: 12, b: 32, l: 38 },
         paper_bgcolor: "transparent",
-        plot_bgcolor: isDark ? "#0F172A" : "#F8FAFC",
-        font: { color: isDark ? "#E2E8F0" : "#0F172A", size: 11 },
+        plot_bgcolor: ct.plotBg,
+        font: { color: ct.text, size: 11 },
+        hoverlabel: { bgcolor: ct.hoverBg, bordercolor: ct.hoverBorder, font: { color: ct.text } },
         hovermode: "closest",
         showlegend: false,
-        xaxis: { zeroline: false, gridcolor: isDark ? "#1E293B" : "#E2E8F0" },
+        xaxis: { zeroline: false, gridcolor: ct.grid, color: ct.secondaryText },
         yaxis: {
           zeroline: false,
-          gridcolor: isDark ? "#1E293B" : "#E2E8F0",
+          gridcolor: ct.grid,
+          color: ct.secondaryText,
           autorange: compareMode === "spatial" ? "reversed" : true,
           scaleanchor: compareMode === "spatial" ? "x" : undefined,
         },
@@ -171,7 +173,7 @@ export const ClusterAnalysisPage: React.FC = () => {
   // Square Confusion Matrix (Predicted vs Reference)
   const confusionChart = useMemo(() => {
     if (!result?.reference_labels_available || !result.reference_labels) return null;
-    const isDark = theme === "dark";
+    const ct = getChartTheme(theme);
     const refClasses = Array.from(
       new Set(result.reference_labels.filter((x): x is string => Boolean(x)))
     ).sort((a, b) => (/^\d+$/.test(a) && /^\d+$/.test(b) ? Number(a) - Number(b) : a.localeCompare(b)));
@@ -197,28 +199,30 @@ export const ClusterAnalysisPage: React.FC = () => {
         z,
         x: refClasses,
         y: predLabels,
-        colorscale: "Blues",
-        reversescale: false,
+        colorscale: ct.heatmapScale,
         texttemplate: "%{z}",
         textfont: { size: 11 },
         hovertemplate: "Predicted %{y} vs Ref %{x}<br>Spots: %{z}<extra></extra>",
       } as Data,
     ];
     const layout: Partial<Layout> = {
-      title: { text: "Confusion Matrix (Predicted vs. Reference)", font: { size: 13 } },
+      title: { text: "Confusion Matrix (Predicted vs. Reference)", font: { size: 13, color: ct.text } },
       margin: { t: 40, r: 24, b: 56, l: 64 },
       paper_bgcolor: "transparent",
       plot_bgcolor: "transparent",
-      font: { color: isDark ? "#E2E8F0" : "#0F172A", size: 11 },
+      font: { color: ct.text, size: 11 },
+      hoverlabel: { bgcolor: ct.hoverBg, bordercolor: ct.hoverBorder, font: { color: ct.text } },
       xaxis: {
         type: "category",
         dtick: 1,
         title: "Reference Domain",
+        color: ct.secondaryText,
       },
       yaxis: {
         type: "category",
         dtick: 1,
         title: "Predicted Domain",
+        color: ct.secondaryText,
         autorange: "reversed",
         scaleanchor: isSquare ? "x" : undefined,
         scaleratio: isSquare ? 1 : undefined,
@@ -230,7 +234,7 @@ export const ClusterAnalysisPage: React.FC = () => {
   // Cluster size distribution chart
   const sizeChart = useMemo(() => {
     if (!result) return null;
-    const isDark = theme === "dark";
+    const ct = getChartTheme(theme);
     const sorted = [...result.cluster_sizes].sort((a, b) => a.cluster - b.cluster);
     const data: Data[] = [
       {
@@ -238,20 +242,21 @@ export const ClusterAnalysisPage: React.FC = () => {
         x: sorted.map((c) => `${c.cluster + 1}`),
         y: sorted.map((c) => c.count),
         marker: {
-          color: sorted.map((c) => getClusterColor(result.cluster_color_indices?.[c.cluster] ?? c.cluster)),
+          color: sorted.map((c) => getClusterColor(result.cluster_color_indices?.[c.cluster] ?? c.cluster, theme)),
         },
         text: sorted.map((c) => `${c.percentage}%`),
         textposition: "auto",
       },
     ];
     const layout: Partial<Layout> = {
-      title: { text: "Cluster Size Distribution", font: { size: 13 } },
+      title: { text: "Cluster Size Distribution", font: { size: 13, color: ct.text } },
       margin: { t: 38, r: 16, b: 44, l: 48 },
       paper_bgcolor: "transparent",
       plot_bgcolor: "transparent",
-      font: { color: isDark ? "#E2E8F0" : "#0F172A", size: 11 },
-      xaxis: { type: "category", dtick: 1, title: "Predicted Domain" },
-      yaxis: { title: "Spots", gridcolor: isDark ? "#334155" : "#E2E8F0" },
+      font: { color: ct.text, size: 11 },
+      hoverlabel: { bgcolor: ct.hoverBg, bordercolor: ct.hoverBorder, font: { color: ct.text } },
+      xaxis: { type: "category", dtick: 1, title: "Predicted Domain", color: ct.secondaryText },
+      yaxis: { title: "Spots", gridcolor: ct.grid, color: ct.secondaryText },
     };
     return { data, layout };
   }, [result, theme]);
@@ -259,25 +264,26 @@ export const ClusterAnalysisPage: React.FC = () => {
   // Convergence loss curve
   const lossChart = useMemo(() => {
     if (!result?.logs?.length) return null;
-    const isDark = theme === "dark";
+    const ct = getChartTheme(theme);
     const data: Data[] = [
       {
         type: "scatter",
         mode: "lines+markers",
         x: result.logs.map((l) => l.iteration),
         y: result.logs.map((l) => l.loss),
-        line: { color: "#0F766E", width: 2 },
+        line: { color: ct.accent, width: 2 },
         marker: { size: 5 },
       },
     ];
     const layout: Partial<Layout> = {
-      title: { text: "LMGEC Objective Loss Convergence", font: { size: 13 } },
+      title: { text: "LMGEC Objective Loss Convergence", font: { size: 13, color: ct.text } },
       margin: { t: 38, r: 16, b: 40, l: 56 },
       paper_bgcolor: "transparent",
       plot_bgcolor: "transparent",
-      font: { color: isDark ? "#E2E8F0" : "#0F172A", size: 11 },
-      xaxis: { title: "Iteration", gridcolor: isDark ? "#334155" : "#E2E8F0" },
-      yaxis: { title: "Weighted Loss", gridcolor: isDark ? "#334155" : "#E2E8F0" },
+      font: { color: ct.text, size: 11 },
+      hoverlabel: { bgcolor: ct.hoverBg, bordercolor: ct.hoverBorder, font: { color: ct.text } },
+      xaxis: { title: "Iteration", gridcolor: ct.grid, color: ct.secondaryText },
+      yaxis: { title: "Weighted Loss", gridcolor: ct.grid, color: ct.secondaryText },
     };
     return { data, layout };
   }, [result, theme]);
@@ -305,13 +311,13 @@ export const ClusterAnalysisPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-6">
       {/* Header + Experiment Selector + Save/Delete */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-4 sci-card p-5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-accent">
             <BarChart3 className="h-3.5 w-3.5" />
             <span>Cluster Analysis</span>
           </div>
-          <h1 className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+          <h1 className="mt-1 text-xl font-bold text-ink">
             {result?.title ?? "No Experiment Selected"}
           </h1>
         </div>
@@ -321,7 +327,7 @@ export const ClusterAnalysisPage: React.FC = () => {
             <select
               value={activeResultId ?? ""}
               onChange={(e) => setSelectedResultId(e.target.value)}
-              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium dark:border-slate-700 dark:bg-slate-800"
+              className="rounded-xl border border-line bg-card px-3 py-2 text-xs font-medium "
             >
               {experiments?.map((exp) => (
                 <option key={exp.result_id} value={exp.result_id}>
@@ -349,7 +355,7 @@ export const ClusterAnalysisPage: React.FC = () => {
                 className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold ${
                   result.saved_to_disk
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
-                    : "border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-300"
+                    : "border-accent/40 bg-accent-soft text-accent hover:bg-accent/20"
                 }`}
               >
                 <Save className="h-3.5 w-3.5" />
@@ -363,7 +369,7 @@ export const ClusterAnalysisPage: React.FC = () => {
                   await queryClient.invalidateQueries({ queryKey: ["experiments"] });
                 }}
                 title="Delete experiment"
-                className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:hover:bg-red-950/40"
+                className="rounded-xl border border-line p-2 text-muted hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:hover:bg-red-950/40"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -375,7 +381,7 @@ export const ClusterAnalysisPage: React.FC = () => {
       {isLoading ? (
         <LoadingSkeleton className="h-72" />
       ) : !result ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-dashed border-line bg-card p-12 text-center text-sm text-muted ">
           Run an experiment in the <strong>Workspace</strong> first to analyze its clusters, confusion matrix, and side-by-side spatial comparison here.
         </div>
       ) : (
@@ -443,10 +449,10 @@ export const ClusterAnalysisPage: React.FC = () => {
             ].map(([label, val]) => (
               <div
                 key={label}
-                className="rounded-xl border border-slate-200/80 bg-white p-3 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                className="rounded-xl border sci-card p-3 text-center"
               >
-                <div className="text-[10px] font-medium uppercase text-slate-500">{label}</div>
-                <div className="mt-0.5 font-mono text-sm font-bold text-slate-900 dark:text-white">
+                <div className="text-[10px] font-medium uppercase text-muted">{label}</div>
+                <div className="mt-0.5 font-mono text-sm font-bold text-ink">
                   {val}
                 </div>
               </div>
@@ -455,12 +461,12 @@ export const ClusterAnalysisPage: React.FC = () => {
 
           {/* Side-by-Side Predicted vs Reference Comparison */}
           {sideBySidePlots && (
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="sci-card p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                <h2 className="text-sm font-semibold text-ink">
                   Predicted vs. Reference Comparison
                 </h2>
-                <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+                <div className="flex items-center gap-1 rounded-xl bg-subtle p-1 dark:bg-slate-800">
                   {(["spatial", "umap", "tsne", "pca"] as const).map((m) => (
                     <button
                       key={m}
@@ -469,7 +475,7 @@ export const ClusterAnalysisPage: React.FC = () => {
                       className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
                         compareMode === m
                           ? "bg-white text-teal-700 shadow-sm dark:bg-slate-900 dark:text-teal-400"
-                          : "text-slate-600 dark:text-slate-400"
+                          : "text-muted"
                       }`}
                     >
                       {m === "spatial" ? "Spatial" : m.toUpperCase()}
@@ -505,34 +511,34 @@ export const ClusterAnalysisPage: React.FC = () => {
           {/* Confusion Matrix + Cluster Size Distribution */}
           <div className={`grid gap-6 ${confusionChart ? "lg:grid-cols-2" : "grid-cols-1"}`}>
             {confusionChart && (
-              <div className="flex items-center justify-center rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-center sci-card p-4">
                 <div className={confusionChart.isSquare ? "aspect-square w-full max-w-[460px]" : "h-96 w-full"}>
                   <PlotlyChart data={confusionChart.data} layout={confusionChart.layout} />
                 </div>
               </div>
             )}
-            <div className="h-96 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="h-96 sci-card p-4">
               {sizeChart && <PlotlyChart data={sizeChart.data} layout={sizeChart.layout} />}
             </div>
           </div>
 
           {/* Convergence Loss */}
           {lossChart && (
-            <div className="h-64 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="h-64 sci-card p-4">
               <PlotlyChart data={lossChart.data} layout={lossChart.layout} />
             </div>
           )}
 
           {/* Discovered Domains Table + Right Sample Inspector */}
           <div className="grid gap-6 lg:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">
+            <div className="rounded-2xl border border-line/90 bg-white p-5 shadow-sm lg:col-span-2 ">
+              <h2 className="mb-3 text-sm font-semibold text-ink">
                 Discovered Domains &amp; Representative Spots
               </h2>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
+                    <tr className="border-b border-line text-muted ">
                       <th className="pb-2 font-medium">Domain</th>
                       <th className="pb-2 font-medium">Spots</th>
                       <th className="pb-2 font-medium">Share</th>
@@ -547,8 +553,10 @@ export const ClusterAnalysisPage: React.FC = () => {
                             className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white"
                             style={{
                               backgroundColor: getClusterColor(
-                                result.cluster_color_indices?.[row.cluster] ?? row.cluster
+                                result.cluster_color_indices?.[row.cluster] ?? row.cluster,
+                                theme
                               ),
+                              color: theme === "dark" ? "#151C1E" : "#FFFFFF",
                             }}
                           >
                             Domain {row.cluster + 1}
@@ -566,7 +574,7 @@ export const ClusterAnalysisPage: React.FC = () => {
                                 className={`rounded border px-1.5 py-0.5 font-mono text-[10px] transition ${
                                   selectedSpotId === sid
                                     ? "border-teal-600 bg-teal-50 text-teal-800 dark:bg-teal-950/50 dark:text-teal-300"
-                                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                    : "border-line bg-subtle/60 text-slate-700 hover:bg-subtle  dark:text-slate-300"
                                 }`}
                               >
                                 {sid}

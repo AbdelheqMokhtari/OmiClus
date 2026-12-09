@@ -5,6 +5,7 @@ import type { Data, Layout } from "plotly.js";
 import { api } from "@/services/apiClient";
 import { useAppStore } from "@/stores/useAppStore";
 import { PlotlyChart } from "@/components/PlotlyChart";
+import { getChartTheme } from "@/utils/colors";
 
 export const ModelSelectionPage: React.FC = () => {
   const {
@@ -163,7 +164,7 @@ export const ModelSelectionPage: React.FC = () => {
   // Elbow Inertia Chart
   const elbowChart = useMemo(() => {
     if (!elbowResult) return null;
-    const isDark = theme === "dark";
+    const ct = getChartTheme(theme);
     const data: Data[] = [
       {
         type: "scatter",
@@ -172,19 +173,20 @@ export const ModelSelectionPage: React.FC = () => {
         x: elbowResult.ks,
         y: elbowResult.inertias,
         fill: "tozeroy",
-        fillcolor: "rgba(15, 118, 110, 0.08)",
-        line: { color: "#0F766E", width: 2.5 },
+        fillcolor: ct.isDark ? "rgba(130, 185, 175, 0.09)" : "rgba(57, 126, 120, 0.08)",
+        line: { color: ct.accent, width: 2.5 },
         marker: { size: 7 },
       },
     ];
     const layout: Partial<Layout> = {
-      title: { text: "Elbow Method · Within-Cluster Inertia", font: { size: 13 } },
+      title: { text: "Elbow Method · Within-Cluster Inertia", font: { size: 13, color: ct.text } },
       margin: { t: 38, r: 16, b: 42, l: 56 },
       paper_bgcolor: "transparent",
       plot_bgcolor: "transparent",
-      font: { color: isDark ? "#E2E8F0" : "#0F172A", size: 11 },
-      xaxis: { title: "K (Domains)", dtick: 1, gridcolor: isDark ? "#334155" : "#E2E8F0" },
-      yaxis: { title: "Inertia", gridcolor: isDark ? "#334155" : "#E2E8F0" },
+      font: { color: ct.text, size: 11 },
+      hoverlabel: { bgcolor: ct.hoverBg, bordercolor: ct.hoverBorder, font: { color: ct.text } },
+      xaxis: { title: "K (Domains)", dtick: 1, gridcolor: ct.grid, color: ct.secondaryText },
+      yaxis: { title: "Inertia", gridcolor: ct.grid, color: ct.secondaryText },
     };
     return { data, layout };
   }, [elbowResult, theme]);
@@ -192,7 +194,7 @@ export const ModelSelectionPage: React.FC = () => {
   // Silhouette & Reference Metrics vs K Chart
   const qualityChart = useMemo(() => {
     if (!elbowResult) return null;
-    const isDark = theme === "dark";
+    const ct = getChartTheme(theme);
     const data: Data[] = [
       {
         type: "scatter",
@@ -200,7 +202,7 @@ export const ModelSelectionPage: React.FC = () => {
         name: "Silhouette",
         x: elbowResult.ks,
         y: elbowResult.silhouettes,
-        line: { color: "#2563EB", width: 2.5 },
+        line: { color: ct.mutedBlue, width: 2.5 },
         marker: { size: 6 },
       },
       {
@@ -209,7 +211,7 @@ export const ModelSelectionPage: React.FC = () => {
         name: "Spatial Coherence",
         x: elbowResult.ks,
         y: elbowResult.spatial_coherences,
-        line: { color: "#0F766E", width: 2 },
+        line: { color: ct.accent, width: 2 },
         marker: { size: 6 },
       },
     ];
@@ -221,7 +223,7 @@ export const ModelSelectionPage: React.FC = () => {
           name: "NMI (Ref)",
           x: elbowResult.ks,
           y: elbowResult.nmis,
-          line: { color: "#7C3AED", width: 2, dash: "dot" },
+          line: { color: ct.secondary, width: 2, dash: "dot" },
           marker: { size: 6 },
         },
         {
@@ -230,20 +232,21 @@ export const ModelSelectionPage: React.FC = () => {
           name: "ARI (Ref)",
           x: elbowResult.ks,
           y: elbowResult.aris,
-          line: { color: "#D97706", width: 2, dash: "dash" },
+          line: { color: ct.tertiary, width: 2, dash: "dash" },
           marker: { size: 6 },
         }
       );
     }
     const layout: Partial<Layout> = {
-      title: { text: "Cluster Quality & Reference Alignment vs. K", font: { size: 13 } },
+      title: { text: "Cluster Quality & Reference Alignment vs. K", font: { size: 13, color: ct.text } },
       margin: { t: 38, r: 16, b: 42, l: 48 },
       paper_bgcolor: "transparent",
       plot_bgcolor: "transparent",
-      font: { color: isDark ? "#E2E8F0" : "#0F172A", size: 11 },
-      legend: { orientation: "h", y: -0.22, font: { size: 10 } },
-      xaxis: { title: "K (Domains)", dtick: 1, gridcolor: isDark ? "#334155" : "#E2E8F0" },
-      yaxis: { title: "Score", gridcolor: isDark ? "#334155" : "#E2E8F0" },
+      font: { color: ct.text, size: 11 },
+      hoverlabel: { bgcolor: ct.hoverBg, bordercolor: ct.hoverBorder, font: { color: ct.text } },
+      legend: { orientation: "h", y: -0.22, font: { size: 10, color: ct.secondaryText } },
+      xaxis: { title: "K (Domains)", dtick: 1, gridcolor: ct.grid, color: ct.secondaryText },
+      yaxis: { title: "Score", gridcolor: ct.grid, color: ct.secondaryText },
     };
     return { data, layout };
   }, [elbowResult, theme]);
@@ -251,7 +254,7 @@ export const ModelSelectionPage: React.FC = () => {
   // Optuna Trials Chart (with running-best envelope)
   const optunaChart = useMemo(() => {
     if (!optunaResult?.trials?.length) return null;
-    const isDark = theme === "dark";
+    const ct = getChartTheme(theme);
     const minimize = optunaResult.metric === "davies_bouldin";
     const runningBest: number[] = [];
     let current = minimize ? Infinity : -Infinity;
@@ -267,7 +270,7 @@ export const ModelSelectionPage: React.FC = () => {
         name: "Trial",
         x: optunaResult.trials.map((t) => t.trial),
         y: optunaResult.trials.map((t) => t.value),
-        marker: { size: 8, color: "#7C3AED" },
+        marker: { size: 8, color: ct.secondary },
         text: optunaResult.trials.map(
           (t) =>
             `Trial ${t.trial}<br>K=${t.params.k ?? optunaResult.k}, T=${t.params.temperature?.toFixed(2)}, p=${t.params.embedding_dim}, iter=${t.params.max_iter}`
@@ -280,7 +283,7 @@ export const ModelSelectionPage: React.FC = () => {
         name: "Best So Far",
         x: optunaResult.trials.map((t) => t.trial),
         y: runningBest,
-        line: { color: "#0F766E", width: 2, dash: "dot" },
+        line: { color: ct.accent, width: 2, dash: "dot" },
       },
     ];
     const layout: Partial<Layout> = {
@@ -288,15 +291,16 @@ export const ModelSelectionPage: React.FC = () => {
         text: optunaResult.search_k
           ? `Optuna Optimization History (Flexible K, Best K=${optunaResult.k})`
           : `Optuna Optimization History (Fixed K=${optunaResult.k})`,
-        font: { size: 13 },
+        font: { size: 13, color: ct.text },
       },
       margin: { t: 38, r: 16, b: 40, l: 52 },
       paper_bgcolor: "transparent",
       plot_bgcolor: "transparent",
-      font: { color: isDark ? "#E2E8F0" : "#0F172A", size: 11 },
-      legend: { orientation: "h", y: -0.22, font: { size: 10 } },
-      xaxis: { title: "Trial", dtick: 1, gridcolor: isDark ? "#334155" : "#E2E8F0" },
-      yaxis: { title: optunaResult.metric, gridcolor: isDark ? "#334155" : "#E2E8F0" },
+      font: { color: ct.text, size: 11 },
+      hoverlabel: { bgcolor: ct.hoverBg, bordercolor: ct.hoverBorder, font: { color: ct.text } },
+      legend: { orientation: "h", y: -0.22, font: { size: 10, color: ct.secondaryText } },
+      xaxis: { title: "Trial", dtick: 1, gridcolor: ct.grid, color: ct.secondaryText },
+      yaxis: { title: optunaResult.metric, gridcolor: ct.grid, color: ct.secondaryText },
     };
     return { data, layout };
   }, [optunaResult, theme]);
@@ -310,14 +314,14 @@ export const ModelSelectionPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-6">
       {/* Header + Dataset & Views Context */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="sci-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-violet-700 dark:text-violet-400">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-secondary">
               <FlaskConical className="h-3.5 w-3.5" />
               <span>Model Selection · K-Finding &amp; Optuna Search</span>
             </div>
-            <h1 className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+            <h1 className="mt-1 text-xl font-bold text-ink">
               Choose K &amp; Optimize LMGEC Hyperparameters
             </h1>
           </div>
@@ -325,7 +329,7 @@ export const ModelSelectionPage: React.FC = () => {
           <select
             value={selectedDatasetId}
             onChange={(e) => setSelectedDatasetId(e.target.value)}
-            className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium dark:border-slate-700 dark:bg-slate-800"
+            className="rounded-xl border border-line bg-card px-3.5 py-2 text-sm font-medium "
           >
             {datasets?.map((d) => (
               <option key={d.id} value={d.id}>
@@ -336,14 +340,14 @@ export const ModelSelectionPage: React.FC = () => {
         </div>
 
         {/* Active Views selector */}
-        <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
-          <div className="mb-2 flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400">
+        <div className="mt-4 border-t border-line pt-3 ">
+          <div className="mb-2 flex items-center justify-between text-xs font-medium text-muted">
             <span>
               Active Views for K-Sweep &amp; Optuna{" "}
               {availableViews.length === 0 && "(No saved/created views yet — using default RNA view)"}
             </span>
             {availableViews.length > 0 && (
-              <span className="font-mono text-[11px] text-teal-700 dark:text-teal-400">
+              <span className="font-mono text-[11px] text-accent">
                 {selectedViews.length}/{availableViews.length} selected
               </span>
             )}
@@ -357,15 +361,15 @@ export const ModelSelectionPage: React.FC = () => {
                     key={v}
                     className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-xs transition ${
                       checked
-                        ? "border-teal-600 bg-teal-50 text-teal-900 dark:border-teal-500 dark:bg-teal-950/40 dark:text-teal-200"
-                        : "border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800"
+                        ? "border-accent bg-accent-soft text-ink"
+                        : "border-line bg-white text-slate-600 "
                     }`}
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => handleToggleView(v)}
-                      className="accent-teal-700"
+                      className="accent-[var(--accent-primary)]"
                     />
                     <span>{v}</span>
                   </label>
@@ -383,44 +387,44 @@ export const ModelSelectionPage: React.FC = () => {
       )}
 
       {/* SECTION 1: K-Finding (Elbow + Silhouette + Reference Metrics) */}
-      <section className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <section className="space-y-4 sci-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+            <h2 className="text-base font-semibold text-ink">
               1. Find Number of Domains (K)
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted">
               Sweep K across your selected views to compare Elbow inertia, Silhouette, Spatial Coherence, and Reference NMI/ARI.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-xs">
             <label className="flex items-center gap-2">
-              <span className="text-slate-500">Min K: {minK}</span>
+              <span className="text-muted">Min K: {minK}</span>
               <input
                 type="range"
                 min={2}
                 max={15}
                 value={minK}
                 onChange={(e) => setMinK(Math.min(Number(e.target.value), maxK - 1))}
-                className="w-20 accent-teal-700"
+                className="w-20 accent-[var(--accent-primary)]"
               />
             </label>
             <label className="flex items-center gap-2">
-              <span className="text-slate-500">Max K: {maxK}</span>
+              <span className="text-muted">Max K: {maxK}</span>
               <input
                 type="range"
                 min={3}
                 max={25}
                 value={maxK}
                 onChange={(e) => setMaxK(Math.max(Number(e.target.value), minK + 1))}
-                className="w-20 accent-teal-700"
+                className="w-20 accent-[var(--accent-primary)]"
               />
             </label>
             <button
               type="button"
               disabled={elbowLoading}
               onClick={handleRunElbow}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 font-semibold text-white shadow-sm hover:bg-teal-800 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-accent text-accent-contrast px-4 py-2 font-semibold text-white shadow-sm hover:bg-accent-hover disabled:opacity-60"
             >
               {elbowLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               <span>{elbowLoading ? "Running K-Sweep…" : "Run K-Sweep"}</span>
@@ -444,7 +448,7 @@ export const ModelSelectionPage: React.FC = () => {
                         setFixedK(kRecommendations.bestSilK);
                       }
                     }}
-                    className="rounded-lg bg-blue-600 px-2.5 py-1 font-mono font-semibold text-white hover:bg-blue-700"
+                    className="rounded-lg bg-accent text-accent-contrast px-2.5 py-1 font-mono font-semibold text-white hover:bg-accent-hover"
                   >
                     K={kRecommendations.bestSilK} ({kRecommendations.bestSilVal?.toFixed(3)})
                   </button>
@@ -461,7 +465,7 @@ export const ModelSelectionPage: React.FC = () => {
                         setFixedK(kRecommendations.bestCohK);
                       }
                     }}
-                    className="rounded-lg bg-teal-700 px-2.5 py-1 font-mono font-semibold text-white hover:bg-teal-800"
+                    className="rounded-lg bg-accent text-accent-contrast px-2.5 py-1 font-mono font-semibold text-white hover:bg-accent-hover"
                   >
                     K={kRecommendations.bestCohK} ({kRecommendations.bestCohVal?.toFixed(3)})
                   </button>
@@ -478,8 +482,8 @@ export const ModelSelectionPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
-              <span className="font-medium text-slate-600 dark:text-slate-400">
+            <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs ">
+              <span className="font-medium text-muted">
                 Click any K to send to Optuna / Workspace:
               </span>
               {elbowResult.ks.map((kVal) => (
@@ -492,8 +496,8 @@ export const ModelSelectionPage: React.FC = () => {
                   }}
                   className={`rounded-lg px-2.5 py-1 font-mono text-xs font-semibold transition ${
                     !searchK && fixedK === kVal
-                      ? "bg-teal-700 text-white"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                      ? "bg-accent text-accent-contrast text-white"
+                      : "bg-subtle text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
                   }`}
                 >
                   K={kVal}
@@ -505,25 +509,25 @@ export const ModelSelectionPage: React.FC = () => {
       </section>
 
       {/* SECTION 2: Optuna Search (Fixed K or Flexible K) */}
-      <section className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <section className="space-y-4 sci-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+            <h2 className="text-base font-semibold text-ink">
               2. Optuna LMGEC Hyperparameter Search
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted">
               Optimize Temperature, Embedding Dim (p), and Max Iterations with Fixed K or Flexible K range.
             </p>
           </div>
 
-          <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 text-xs dark:bg-slate-800">
+          <div className="flex items-center gap-1 rounded-xl bg-subtle p-1 text-xs dark:bg-slate-800">
             <button
               type="button"
               onClick={() => setSearchK(false)}
               className={`rounded-lg px-3 py-1 font-semibold transition ${
                 !searchK
                   ? "bg-white text-violet-700 shadow-sm dark:bg-slate-900 dark:text-violet-300"
-                  : "text-slate-600 dark:text-slate-400"
+                  : "text-muted"
               }`}
             >
               Fixed K
@@ -534,7 +538,7 @@ export const ModelSelectionPage: React.FC = () => {
               className={`rounded-lg px-3 py-1 font-semibold transition ${
                 searchK
                   ? "bg-white text-violet-700 shadow-sm dark:bg-slate-900 dark:text-violet-300"
-                  : "text-slate-600 dark:text-slate-400"
+                  : "text-muted"
               }`}
             >
               Flexible K
@@ -543,12 +547,12 @@ export const ModelSelectionPage: React.FC = () => {
         </div>
 
         {/* Optuna Controls Strip */}
-        <div className="grid gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 text-xs sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-800 dark:bg-slate-800/40">
+        <div className="grid gap-4 rounded-xl border border-line bg-subtle/60 p-4 text-xs sm:grid-cols-2 lg:grid-cols-4 ">
           {!searchK ? (
             <div>
               <div className="flex justify-between font-medium">
-                <span className="text-slate-600 dark:text-slate-300">Fixed K</span>
-                <span className="font-mono font-bold text-violet-700 dark:text-violet-300">{fixedK}</span>
+                <span className="text-muted">Fixed K</span>
+                <span className="font-mono font-bold text-secondary">{fixedK}</span>
               </div>
               <input
                 type="range"
@@ -562,38 +566,38 @@ export const ModelSelectionPage: React.FC = () => {
           ) : (
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-[11px] text-slate-500">Min K</label>
+                <label className="text-[11px] text-muted">Min K</label>
                 <input
                   type="number"
                   min={2}
                   max={40}
                   value={optMinK}
                   onChange={(e) => setOptMinK(Number(e.target.value))}
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-mono dark:border-slate-700 dark:bg-slate-900"
+                  className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-1.5 font-mono dark:border-slate-700 dark:bg-slate-900"
                 />
               </div>
               <div>
-                <label className="text-[11px] text-slate-500">Max K</label>
+                <label className="text-[11px] text-muted">Max K</label>
                 <input
                   type="number"
                   min={3}
                   max={50}
                   value={optMaxK}
                   onChange={(e) => setOptMaxK(Number(e.target.value))}
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-mono dark:border-slate-700 dark:bg-slate-900"
+                  className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-1.5 font-mono dark:border-slate-700 dark:bg-slate-900"
                 />
               </div>
             </div>
           )}
 
           <div>
-            <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+            <label className="text-[11px] font-medium text-muted">
               Optimization Objective
             </label>
             <select
               value={optunaMetric}
               onChange={(e) => setOptunaMetric(e.target.value as typeof optunaMetric)}
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+              className="mt-1 w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
             >
               <option value="silhouette">Silhouette (maximize)</option>
               <option value="spatial_neighbor_coherence">Spatial Coherence (maximize)</option>
@@ -604,8 +608,8 @@ export const ModelSelectionPage: React.FC = () => {
 
           <div>
             <div className="flex justify-between font-medium">
-              <span className="text-slate-600 dark:text-slate-300">Optuna Trials</span>
-              <span className="font-mono font-bold text-violet-700 dark:text-violet-300">{nTrials}</span>
+              <span className="text-muted">Optuna Trials</span>
+              <span className="font-mono font-bold text-secondary">{nTrials}</span>
             </div>
             <input
               type="range"
@@ -622,7 +626,7 @@ export const ModelSelectionPage: React.FC = () => {
               type="button"
               disabled={optunaLoading}
               onClick={handleRunOptuna}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2.5 font-semibold text-white shadow-sm hover:bg-violet-700 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-secondary text-accent-contrast px-4 py-2.5 font-semibold text-white shadow-sm hover:bg-secondary text-accent-contrast disabled:opacity-60"
             >
               {optunaLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sliders className="h-4 w-4" />}
               <span>{optunaLoading ? `Running (${nTrials} trials)…` : "Run Optuna Search"}</span>
@@ -636,16 +640,16 @@ export const ModelSelectionPage: React.FC = () => {
               <div className="h-72 lg:col-span-2">
                 <PlotlyChart data={optunaChart.data} layout={optunaChart.layout} />
               </div>
-              <div className="flex flex-col justify-between rounded-xl border border-violet-200 bg-violet-50/60 p-4 dark:border-violet-900/50 dark:bg-violet-950/30">
+              <div className="flex flex-col justify-between rounded-xl border border-secondary/40 bg-secondary-soft p-4 dark:border-violet-900/50 dark:bg-violet-950/30">
                 <div className="space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-violet-700 dark:text-violet-300">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-secondary">
                     <Award className="h-4 w-4" />
                     <span>Best LMGEC Configuration</span>
                   </div>
-                  <div className="text-lg font-bold text-slate-900 dark:text-white">
+                  <div className="text-lg font-bold text-ink">
                     {optunaResult.metric}: {optunaResult.best_value.toFixed(4)}
                   </div>
-                  <dl className="space-y-1.5 font-mono text-xs text-slate-700 dark:text-slate-300">
+                  <dl className="space-y-1.5 font-mono text-xs text-ink">
                     <div className="flex justify-between">
                       <dt>Domains (K):</dt>
                       <dd className="font-semibold">{optunaResult.k}</dd>
@@ -675,7 +679,7 @@ export const ModelSelectionPage: React.FC = () => {
                     });
                     setActiveSection("workspace");
                   }}
-                  className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-violet-700 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-800"
+                  className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-secondary text-accent-contrast px-3 py-2 text-xs font-semibold text-white hover:opacity-90"
                 >
                   <span>Apply to Workspace</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -685,13 +689,13 @@ export const ModelSelectionPage: React.FC = () => {
 
             {/* Trials Leaderboard */}
             {sortedTrials.length > 0 && (
-              <div className="overflow-x-auto rounded-xl border border-slate-200/80 p-3 dark:border-slate-800">
-                <div className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <div className="overflow-x-auto rounded-xl border border-line p-3 ">
+                <div className="mb-2 text-xs font-semibold text-ink">
                   Top Optuna Trials
                 </div>
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
+                    <tr className="border-b border-line text-muted ">
                       <th className="pb-1.5 font-medium">Trial</th>
                       <th className="pb-1.5 font-medium">{optunaResult.metric}</th>
                       <th className="pb-1.5 font-medium">K</th>

@@ -53,12 +53,12 @@ const Shell: React.FC = () => {
   const staticMode = isStaticMode();
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="min-h-screen bg-surface text-ink transition-colors duration-150">
       {/* Top Scientific Header */}
-      <header className="sticky top-0 z-30 flex h-15 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+      <header className="sticky top-0 z-30 flex h-15 items-center justify-between border-b border-line bg-card/95 px-5 backdrop-blur-sm transition-colors duration-150">
         <div className="flex items-center gap-3">
-          <div className="h-8 w-8 rounded-xl border border-dashed border-slate-300 dark:border-slate-700" aria-hidden="true" />
-          <div className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+          <div className="h-8 w-8 rounded-lg border border-dashed border-line" aria-hidden="true" />
+          <div className="text-sm font-semibold tracking-tight text-ink">
             TBD
           </div>
         </div>
@@ -71,10 +71,10 @@ const Shell: React.FC = () => {
                 key={id}
                 type="button"
                 onClick={() => setActiveSection(id)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
                   active
-                    ? "bg-teal-50 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                    ? "bg-accent-soft text-accent font-semibold"
+                    : "text-muted hover:bg-subtle hover:text-ink"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -86,10 +86,10 @@ const Shell: React.FC = () => {
 
         <div className="flex items-center gap-2.5">
           <span
-            className={`hidden rounded-full px-2.5 py-0.5 text-[11px] font-semibold sm:inline-flex ${
+            className={`hidden rounded-full px-2.5 py-0.5 text-[11px] font-medium sm:inline-flex ${
               staticMode
-                ? "bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
-                : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                ? "bg-tertiary-soft text-tertiary"
+                : "bg-accent-soft text-accent"
             }`}
           >
             {staticMode ? "Static Demo Mode" : "Connected"}
@@ -97,8 +97,9 @@ const Shell: React.FC = () => {
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            aria-label={theme === "light" ? "Switch to Dark Graphite mode" : "Switch to Soft Mineral mode"}
+            title={theme === "light" ? "Dark Graphite mode" : "Soft Mineral mode"}
+            className="rounded-lg border border-line bg-card p-2 text-muted transition-colors duration-150 hover:bg-subtle hover:text-ink"
           >
             {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
           </button>
@@ -106,16 +107,16 @@ const Shell: React.FC = () => {
       </header>
 
       {/* Mobile Nav */}
-      <div className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-3 py-1.5 md:hidden dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex gap-1 overflow-x-auto border-b border-line bg-card px-3 py-1.5 md:hidden">
         {NAV_ITEMS.map(({ id, label }) => (
           <button
             key={id}
             type="button"
             onClick={() => setActiveSection(id)}
-            className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${
+            className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
               activeSection === id
-                ? "bg-teal-50 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300"
-                : "text-slate-600 dark:text-slate-400"
+                ? "bg-accent-soft text-accent font-semibold"
+                : "text-muted hover:text-ink"
             }`}
           >
             {label}

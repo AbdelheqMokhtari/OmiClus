@@ -15,7 +15,7 @@ import {
 import type { Data, Layout } from "plotly.js";
 import { api } from "@/services/apiClient";
 import { useAppStore } from "@/stores/useAppStore";
-import { getClusterColor } from "@/utils/colors";
+import { getChartTheme, getClusterColor } from "@/utils/colors";
 import { PlotlyChart } from "@/components/PlotlyChart";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { SampleInspector } from "@/components/SampleInspector";
@@ -109,31 +109,33 @@ export const DatasetExplorerPage: React.FC = () => {
   const domainDistChart = useMemo(() => {
     const refPrev = detail?.reference_preview;
     if (!refPrev?.has_reference || !refPrev.domain_counts.length) return null;
-    const isDark = theme === "dark";
+    const ct = getChartTheme(theme);
     const data: Data[] = [
       {
         type: "bar",
         x: refPrev.domain_counts.map((d) => d.label),
         y: refPrev.domain_counts.map((d) => d.count),
         marker: {
-          color: refPrev.domain_counts.map((_, idx) => getClusterColor(idx)),
+          color: refPrev.domain_counts.map((_, idx) => getClusterColor(idx, theme)),
         },
         hovertemplate: "Domain %{x}<br>Spots: %{y}<extra></extra>",
       },
     ];
     const layout: Partial<Layout> = {
-      title: { text: "Reference Domains Distribution", font: { size: 13 } },
+      title: { text: "Reference Domains Distribution", font: { size: 13, color: ct.text } },
       margin: { t: 36, r: 16, b: 48, l: 48 },
       paper_bgcolor: "transparent",
       plot_bgcolor: "transparent",
-      font: { color: isDark ? "#E2E8F0" : "#1E293B", size: 11 },
+      font: { color: ct.text, size: 11 },
+      hoverlabel: { bgcolor: ct.hoverBg, bordercolor: ct.hoverBorder, font: { color: ct.text } },
       xaxis: {
         type: "category",
         dtick: 1,
         title: "Reference Domain",
-        gridcolor: isDark ? "#334155" : "#E2E8F0",
+        gridcolor: ct.grid,
+        color: ct.secondaryText,
       },
-      yaxis: { title: "Spots", gridcolor: isDark ? "#334155" : "#E2E8F0" },
+      yaxis: { title: "Spots", gridcolor: ct.grid, color: ct.secondaryText },
     };
     return { data, layout };
   }, [detail, theme]);
@@ -142,7 +144,7 @@ export const DatasetExplorerPage: React.FC = () => {
   const refSpatialChart = useMemo(() => {
     const refPrev = detail?.reference_preview;
     if (!refPrev || !refPrev.spatial_coords.length) return null;
-    const isDark = theme === "dark";
+    const ct = getChartTheme(theme);
     const useImageCoords = Boolean(detail?.has_image && refPrev.image_coords);
     const coords = useImageCoords ? refPrev.image_coords! : refPrev.spatial_coords;
     const traces: Data[] = [];
@@ -170,7 +172,7 @@ export const DatasetExplorerPage: React.FC = () => {
             customdata,
             text,
             hoverinfo: "text",
-            marker: { color: getClusterColor(domIdx), size: 6, opacity: 0.85 },
+            marker: { color: getClusterColor(domIdx, theme), size: 6, opacity: 0.88 },
           });
         }
       });
@@ -184,7 +186,7 @@ export const DatasetExplorerPage: React.FC = () => {
         customdata: refPrev.spot_ids,
         text: refPrev.spot_ids.map((sid) => `Spot: ${sid}`),
         hoverinfo: "text",
-        marker: { color: "#0F766E", size: 5.5, opacity: 0.8 },
+        marker: { color: ct.accent, size: 5.5, opacity: 0.85 },
       });
     }
 
@@ -193,20 +195,22 @@ export const DatasetExplorerPage: React.FC = () => {
         text: refPrev.has_reference
           ? "Spatial Spots · Reference Domain Colors"
           : "Spatial Spot Coordinates",
-        font: { size: 13 },
+        font: { size: 13, color: ct.text },
       },
       margin: { t: 36, r: 16, b: 36, l: 42 },
       paper_bgcolor: "transparent",
-      plot_bgcolor: isDark ? "#0F172A" : "#F8FAFC",
-      font: { color: isDark ? "#E2E8F0" : "#0F172A", size: 11 },
+      plot_bgcolor: ct.plotBg,
+      font: { color: ct.text, size: 11 },
+      hoverlabel: { bgcolor: ct.hoverBg, bordercolor: ct.hoverBorder, font: { color: ct.text } },
       hovermode: "closest",
       showlegend: refPrev.has_reference && refPrev.domain_counts.length <= 16,
-      legend: { orientation: "h", y: -0.15, font: { size: 10 } },
-      xaxis: { title: "x", gridcolor: isDark ? "#1E293B" : "#E2E8F0", zeroline: false },
+      legend: { orientation: "h", y: -0.15, font: { size: 10, color: ct.secondaryText } },
+      xaxis: { title: "x", gridcolor: ct.grid, zeroline: false, color: ct.secondaryText },
       yaxis: {
         title: "y",
-        gridcolor: isDark ? "#1E293B" : "#E2E8F0",
+        gridcolor: ct.grid,
         zeroline: false,
+        color: ct.secondaryText,
         autorange: "reversed",
         scaleanchor: "x",
       },
@@ -318,16 +322,16 @@ export const DatasetExplorerPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-6">
       {/* Header + Dataset Picker + Upload Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-4 sci-card p-5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-accent">
             <Database className="h-3.5 w-3.5" />
             <span>Step 1 · Dataset Explorer &amp; View Preparation</span>
           </div>
-          <h1 className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+          <h1 className="mt-1 text-xl font-bold text-ink">
             {detail?.title ?? selectedDatasetId}
           </h1>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-xs text-muted">
             {detail?.technology} · {detail?.paper_reference}
           </p>
         </div>
@@ -342,7 +346,7 @@ export const DatasetExplorerPage: React.FC = () => {
               setViewSource("rna");
               setViewName("RNA_pca");
             }}
-            className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 shadow-sm focus:border-teal-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="rounded-xl border border-line bg-card px-3.5 py-2 text-sm font-medium text-slate-800 shadow-sm focus:border-teal-600 focus:outline-none "
           >
             {datasets?.map((d) => (
               <option key={d.id} value={d.id}>
@@ -354,9 +358,9 @@ export const DatasetExplorerPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowUpload(!showUpload)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-subtle/60 "
           >
-            <Upload className="h-3.5 w-3.5 text-teal-600" />
+            <Upload className="h-3.5 w-3.5 text-accent" />
             <span>Upload Dataset</span>
           </button>
         </div>
@@ -368,25 +372,25 @@ export const DatasetExplorerPage: React.FC = () => {
           onSubmit={handleUploadDataset}
           className="rounded-2xl border border-teal-200 bg-teal-50/40 p-5 shadow-sm dark:border-teal-900/50 dark:bg-teal-950/20"
         >
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+          <h2 className="text-sm font-semibold text-ink">
             Upload Custom Dataset (.mat / .csv / .npy)
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-xs text-muted">
             Expression rows must match spatial coordinates (x, y) order.
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div>
-              <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Dataset Name</label>
+              <label className="text-[11px] font-medium text-muted">Dataset Name</label>
               <input
                 type="text"
                 required
                 value={uploadName}
                 onChange={(e) => setUploadName(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                className="mt-1 w-full rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs "
               />
             </div>
             <div>
-              <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Expression *</label>
+              <label className="text-[11px] font-medium text-muted">Expression *</label>
               <input
                 type="file"
                 required
@@ -396,7 +400,7 @@ export const DatasetExplorerPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Coordinates *</label>
+              <label className="text-[11px] font-medium text-muted">Coordinates *</label>
               <input
                 type="file"
                 required
@@ -406,7 +410,7 @@ export const DatasetExplorerPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Tissue Image (opt)</label>
+              <label className="text-[11px] font-medium text-muted">Tissue Image (opt)</label>
               <input
                 type="file"
                 accept=".png,.jpg,.jpeg,.tif,.tiff"
@@ -415,13 +419,13 @@ export const DatasetExplorerPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Image Scale</label>
+              <label className="text-[11px] font-medium text-muted">Image Scale</label>
               <input
                 type="number"
                 step="0.0001"
                 value={imgScale}
                 onChange={(e) => setImgScale(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-800"
+                className="mt-1 w-full rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-xs "
               />
             </div>
           </div>
@@ -430,14 +434,14 @@ export const DatasetExplorerPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowUpload(false)}
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium dark:border-slate-700"
+              className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium dark:border-slate-700"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={uploading}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent text-accent-contrast px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
             >
               {uploading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>{uploading ? "Uploading…" : "Load Dataset"}</span>
@@ -451,27 +455,27 @@ export const DatasetExplorerPage: React.FC = () => {
       ) : (
         <>
           {/* Dataset Information Card */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-              <Info className="h-4 w-4 text-teal-600" />
+          <div className="sci-card p-5">
+            <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
+              <Info className="h-4 w-4 text-accent" />
               <span>Dataset Information</span>
             </div>
-            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+            <p className="text-xs leading-relaxed text-muted">
               {detail.description}
             </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {detail.modalities.map((mod) => (
                 <div
                   key={mod.key}
-                  className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40"
+                  className="rounded-xl border border-line bg-subtle/60 p-3 "
                 >
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-accent">
                     {mod.kind}
                   </div>
-                  <div className="mt-0.5 text-xs font-semibold text-slate-900 dark:text-white">
+                  <div className="mt-0.5 text-xs font-semibold text-ink">
                     {mod.label}
                   </div>
-                  <div className="mt-1 font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                  <div className="mt-1 font-mono text-[11px] text-muted">
                     {mod.shape.join(" × ")}
                   </div>
                 </div>
@@ -481,24 +485,24 @@ export const DatasetExplorerPage: React.FC = () => {
 
           {/* Row 1: Tissue Microscopy Image + Spatial Spots w/ Reference Colors (2-column layout) */}
           <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">
+            <div className="sci-card p-5">
+              <h2 className="mb-3 text-sm font-semibold text-ink">
                 Tissue Microscopy Image
               </h2>
               {detail.has_image ? (
                 <img
                   src={api.getDatasetImageUrl(detail.id, "lowres")}
                   alt={`${detail.title} tissue`}
-                  className="h-80 w-full rounded-xl border border-slate-200 bg-slate-100 object-contain dark:border-slate-800 dark:bg-slate-950"
+                  className="h-80 w-full rounded-xl border border-line bg-subtle object-contain  dark:bg-slate-950"
                 />
               ) : (
-                <div className="flex h-80 items-center justify-center rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500 dark:border-slate-800">
+                <div className="flex h-80 items-center justify-center rounded-xl border border-dashed border-line p-4 text-center text-xs text-muted ">
                   No histology image attached to this dataset.
                 </div>
               )}
             </div>
 
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="sci-card p-5">
               <div className="h-88">
                 {refSpatialChart ? (
                   <PlotlyChart
@@ -517,7 +521,7 @@ export const DatasetExplorerPage: React.FC = () => {
 
           {/* Row 2: Reference Domains Distribution */}
           {domainDistChart && (
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="sci-card p-5">
               <div className="h-64">
                 <PlotlyChart data={domainDistChart.data} layout={domainDistChart.layout} />
               </div>
@@ -528,27 +532,27 @@ export const DatasetExplorerPage: React.FC = () => {
           <div className="grid gap-6 lg:grid-cols-5">
             <form
               onSubmit={handleCreateView}
-              className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm lg:col-span-2 dark:border-slate-800 dark:bg-slate-900"
+              className="space-y-4 rounded-2xl border border-line/90 bg-white p-5 shadow-sm lg:col-span-2 "
             >
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-                <Layers className="h-4 w-4 text-teal-600" />
+              <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <Layers className="h-4 w-4 text-accent" />
                 <span>Build Custom View</span>
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div>
-                  <label className="text-[11px] font-medium text-slate-500">Custom View Name</label>
+                  <label className="text-[11px] font-medium text-muted">Custom View Name</label>
                   <input
                     type="text"
                     required
                     value={viewName}
                     onChange={(e) => setViewName(e.target.value)}
                     placeholder="e.g. RNA_pca"
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-800"
+                    className="mt-1 w-full rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-xs "
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-slate-500">Source Modality</label>
+                  <label className="text-[11px] font-medium text-muted">Source Modality</label>
                   <select
                     value={viewSource}
                     onChange={(e) => {
@@ -562,7 +566,7 @@ export const DatasetExplorerPage: React.FC = () => {
                             : `${src.toUpperCase()}_pca`
                       );
                     }}
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                    className="mt-1 w-full rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs "
                   >
                     {availableSources.map((s) => (
                       <option key={s.value} value={s.value}>
@@ -574,9 +578,9 @@ export const DatasetExplorerPage: React.FC = () => {
               </div>
 
               {viewSource === "image" ? (
-                <div className="space-y-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/40">
+                <div className="space-y-2.5 rounded-xl border border-line bg-subtle/60 p-3 text-xs ">
                   <div>
-                    <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                    <label className="text-[11px] font-medium text-muted">
                       Vision Backbone (without classification head)
                     </label>
                     <select
@@ -586,7 +590,7 @@ export const DatasetExplorerPage: React.FC = () => {
                         setBackbone(bb);
                         setViewName(`Image_${bb}`);
                       }}
-                      className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                      className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-1.5 text-xs "
                     >
                       <option value="resnet18">ResNet18 (512-D)</option>
                       <option value="resnet50">ResNet50 (2048-D)</option>
@@ -595,26 +599,26 @@ export const DatasetExplorerPage: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[11px] text-slate-500">Spot Patch Radius (px)</label>
+                      <label className="text-[11px] text-muted">Spot Patch Radius (px)</label>
                       <input
                         type="number"
                         min={4}
                         max={256}
                         value={patchRadius}
                         onChange={(e) => setPatchRadius(Number(e.target.value))}
-                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono dark:border-slate-700 dark:bg-slate-800"
+                        className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-1 font-mono "
                       />
                     </div>
                     {reducePca && (
                       <div>
-                        <label className="text-[11px] text-slate-500">PCA Dimensions</label>
+                        <label className="text-[11px] text-muted">PCA Dimensions</label>
                         <input
                           type="number"
                           min={2}
                           max={512}
                           value={dimensions}
                           onChange={(e) => setDimensions(Number(e.target.value))}
-                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono dark:border-slate-700 dark:bg-slate-800"
+                          className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-1 font-mono "
                         />
                       </div>
                     )}
@@ -625,7 +629,7 @@ export const DatasetExplorerPage: React.FC = () => {
                         type="checkbox"
                         checked={reducePca}
                         onChange={(e) => setReducePca(e.target.checked)}
-                        className="accent-teal-700"
+                        className="accent-[var(--accent-primary)]"
                       />
                       <span>Reduce with PCA</span>
                     </label>
@@ -634,22 +638,22 @@ export const DatasetExplorerPage: React.FC = () => {
                         type="checkbox"
                         checked={normalizeVector}
                         onChange={(e) => setNormalizeVector(e.target.checked)}
-                        className="accent-teal-700"
+                        className="accent-[var(--accent-primary)]"
                       />
                       <span>Normalize features</span>
                     </label>
                   </div>
                 </div>
               ) : viewSource === "graph" ? (
-                <div className="space-y-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/40">
+                <div className="space-y-2.5 rounded-xl border border-line bg-subtle/60 p-3 text-xs ">
                   <div>
-                    <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                    <label className="text-[11px] font-medium text-muted">
                       Couple with Feature View (or leave None for Graph-as-View, X = I)
                     </label>
                     <select
                       value={baseView}
                       onChange={(e) => setBaseView(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                      className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-1.5 text-xs "
                     >
                       <option value="">None — Graph as a View (X = I)</option>
                       {(customViews ?? []).map((cv) => (
@@ -661,11 +665,11 @@ export const DatasetExplorerPage: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[11px] text-slate-500">Graph Type</label>
+                      <label className="text-[11px] text-muted">Graph Type</label>
                       <select
                         value={graphType}
                         onChange={(e) => setGraphType(e.target.value as typeof graphType)}
-                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-800"
+                        className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-1 text-xs "
                       >
                         <option value="knn">k-NN</option>
                         <option value="mutual_knn">Mutual k-NN</option>
@@ -676,50 +680,50 @@ export const DatasetExplorerPage: React.FC = () => {
                       </select>
                     </div>
                     <div>
-                      <label className="text-[11px] text-slate-500">Neighbors</label>
+                      <label className="text-[11px] text-muted">Neighbors</label>
                       <input
                         type="number"
                         min={1}
                         max={50}
                         value={neighbors}
                         onChange={(e) => setNeighbors(Number(e.target.value))}
-                        className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-1 font-mono dark:border-slate-700 dark:bg-slate-800"
+                        className="mt-1 w-full rounded-lg border border-line px-2 py-1 font-mono "
                       />
                     </div>
                     <div title="Self-loop weight β in D^{-1/2}(A + βI)D^{-1/2}">
-                      <label className="text-[11px] text-slate-500">Beta (self-loop β)</label>
+                      <label className="text-[11px] text-muted">Beta (self-loop β)</label>
                       <input
                         type="number"
                         step="0.1"
                         min={0}
                         value={graphBeta}
                         onChange={(e) => setGraphBeta(Number(e.target.value))}
-                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono dark:border-slate-700 dark:bg-slate-800"
+                        className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-1 font-mono "
                       />
                     </div>
                     {!baseView && (
                       <div>
-                        <label className="text-[11px] text-slate-500">SVD Dimensions</label>
+                        <label className="text-[11px] text-muted">SVD Dimensions</label>
                         <input
                           type="number"
                           min={2}
                           max={256}
                           value={dimensions}
                           onChange={(e) => setDimensions(Number(e.target.value))}
-                          className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-1 font-mono dark:border-slate-700 dark:bg-slate-800"
+                          className="mt-1 w-full rounded-lg border border-line px-2 py-1 font-mono "
                         />
                       </div>
                     )}
                     {graphType === "radius" && (
                       <div>
-                        <label className="text-[11px] text-slate-500">Radius (optional)</label>
+                        <label className="text-[11px] text-muted">Radius (optional)</label>
                         <input
                           type="number"
                           step="0.1"
                           value={graphRadius}
                           onChange={(e) => setGraphRadius(e.target.value)}
                           placeholder="Auto"
-                          className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-1 font-mono dark:border-slate-700 dark:bg-slate-800"
+                          className="mt-1 w-full rounded-lg border border-line px-2 py-1 font-mono "
                         />
                       </div>
                     )}
@@ -727,31 +731,31 @@ export const DatasetExplorerPage: React.FC = () => {
                 </div>
               ) : (
                 <div className="space-y-2.5 text-xs">
-                  <label className="flex items-center gap-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                  <label className="flex items-center gap-1.5 text-[11px] font-medium text-ink">
                     <input
                       type="checkbox"
                       checked={reducePca}
                       onChange={(e) => setReducePca(e.target.checked)}
-                      className="accent-teal-700"
+                      className="accent-[var(--accent-primary)]"
                     />
                     <span>Reduce with PCA/SVD</span>
                   </label>
                   <div className="grid grid-cols-3 gap-2">
                     {reducePca && (
                       <div>
-                        <label className="text-[11px] text-slate-500">PCA Dims</label>
+                        <label className="text-[11px] text-muted">PCA Dims</label>
                         <input
                           type="number"
                           min={2}
                           max={256}
                           value={dimensions}
                           onChange={(e) => setDimensions(Number(e.target.value))}
-                          className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-1.5 font-mono dark:border-slate-700 dark:bg-slate-800"
+                          className="mt-1 w-full rounded-lg border border-line px-2 py-1.5 font-mono "
                         />
                       </div>
                     )}
                     <div title="Top N highest-variance genes or peaks kept before scaling">
-                      <label className="text-[11px] text-slate-500">Top Var Features</label>
+                      <label className="text-[11px] text-muted">Top Var Features</label>
                       <input
                         type="number"
                         min={50}
@@ -759,15 +763,15 @@ export const DatasetExplorerPage: React.FC = () => {
                         step={1}
                         value={maxFeatures}
                         onChange={(e) => setMaxFeatures(Number(e.target.value))}
-                        className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-1.5 font-mono dark:border-slate-700 dark:bg-slate-800"
+                        className="mt-1 w-full rounded-lg border border-line px-2 py-1.5 font-mono "
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] text-slate-500">Normalization</label>
+                      <label className="text-[11px] text-muted">Normalization</label>
                       <select
                         value={normalization}
                         onChange={(e) => setNormalization(e.target.value as typeof normalization)}
-                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                        className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-1.5 text-xs "
                       >
                         <option value="auto">Auto</option>
                         <option value="counts">Counts</option>
@@ -787,7 +791,7 @@ export const DatasetExplorerPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={viewBuilding}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-teal-800 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent text-accent-contrast px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-accent-hover disabled:opacity-60"
               >
                 {viewBuilding ? (
                   <>
@@ -808,14 +812,14 @@ export const DatasetExplorerPage: React.FC = () => {
             </form>
 
             {/* Constructed Views Table + Save / Delete / Go to Workspace */}
-            <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm lg:col-span-3 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-col justify-between rounded-2xl border border-line/90 bg-white p-5 shadow-sm lg:col-span-3 ">
               <div>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    <h2 className="text-sm font-semibold text-ink">
                       Constructed Views ({customViews?.length ?? 0})
                     </h2>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-muted">
                       Save views to disk so you can reuse them immediately in the Workspace.
                     </p>
                   </div>
@@ -824,19 +828,19 @@ export const DatasetExplorerPage: React.FC = () => {
                       type="button"
                       disabled={savingViews || !customViews?.length}
                       onClick={handleSaveViews}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-subtle/60 disabled:opacity-50 "
                     >
                       {savingViews ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
-                        <Save className="h-3.5 w-3.5 text-teal-600" />
+                        <Save className="h-3.5 w-3.5 text-accent" />
                       )}
                       <span>Save All</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveSection("workspace")}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-accent text-accent-contrast px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
                     >
                       <span>Go to Workspace</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -847,7 +851,7 @@ export const DatasetExplorerPage: React.FC = () => {
                 {viewsLoading ? (
                   <LoadingSkeleton className="h-44" />
                 ) : !customViews?.length ? (
-                  <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500 dark:border-slate-800">
+                  <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-line p-6 text-center text-xs text-muted ">
                     No views constructed yet for this dataset. Use the builder on the left to generate your first view.
                   </div>
                 ) : (
@@ -855,11 +859,11 @@ export const DatasetExplorerPage: React.FC = () => {
                     {customViews.map((v) => (
                       <div
                         key={v.name}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-line bg-subtle/60 p-3 "
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">
+                            <span className="font-mono text-xs font-bold text-ink">
                               {v.name}
                             </span>
                             <span className="rounded bg-teal-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">
@@ -875,7 +879,7 @@ export const DatasetExplorerPage: React.FC = () => {
                               {v.saved_to_disk ? "Saved" : "In Memory"}
                             </span>
                           </div>
-                          <div className="mt-1 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="mt-1 truncate text-[11px] text-muted">
                             {v.description}
                           </div>
                         </div>
@@ -900,7 +904,7 @@ export const DatasetExplorerPage: React.FC = () => {
                             type="button"
                             onClick={() => handleDeleteView(v.name)}
                             title={`Delete ${v.name}`}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"
+                            className="rounded-lg p-1.5 text-muted hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -915,13 +919,13 @@ export const DatasetExplorerPage: React.FC = () => {
 
           {/* Paginated Spot Browser + Right Sample Inspector */}
           <div className="grid gap-6 lg:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
+            <div className="rounded-2xl border border-line/90 bg-white p-5 shadow-sm lg:col-span-2 ">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                <h2 className="text-sm font-semibold text-ink">
                   Spot Browser ({samplesPage?.total.toLocaleString() ?? 0} spots)
                 </h2>
                 <div className="relative">
-                  <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+                  <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted" />
                   <input
                     type="text"
                     value={search}
@@ -930,7 +934,7 @@ export const DatasetExplorerPage: React.FC = () => {
                       setPageOffset(0);
                     }}
                     placeholder="Filter by spot ID..."
-                    className="rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs focus:border-teal-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    className="rounded-lg border border-line bg-card py-1.5 pl-8 pr-3 text-xs focus:border-teal-600 focus:outline-none "
                   />
                 </div>
               </div>
@@ -942,7 +946,7 @@ export const DatasetExplorerPage: React.FC = () => {
                   <div className="max-h-80 overflow-y-auto">
                     <table className="w-full text-left text-xs">
                       <thead className="sticky top-0 bg-white dark:bg-slate-900">
-                        <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
+                        <tr className="border-b border-line text-muted ">
                           <th className="py-2 font-medium">Spot ID</th>
                           <th className="py-2 font-medium">Coords (x, y)</th>
                           <th className="py-2 font-medium">RNA Counts</th>
@@ -959,10 +963,10 @@ export const DatasetExplorerPage: React.FC = () => {
                               selectedSpotId === spot.spot_id ? "bg-teal-50 dark:bg-teal-950/50" : ""
                             }`}
                           >
-                            <td className="py-2 font-mono font-medium text-slate-900 dark:text-slate-100">
+                            <td className="py-2 font-mono font-medium text-ink">
                               {spot.spot_id}
                             </td>
-                            <td className="py-2 font-mono text-slate-500">
+                            <td className="py-2 font-mono text-muted">
                               {spot.x.toFixed(1)}, {spot.y.toFixed(1)}
                             </td>
                             <td className="py-2 font-mono">{spot.total_counts?.toLocaleString() ?? "—"}</td>
@@ -973,7 +977,7 @@ export const DatasetExplorerPage: React.FC = () => {
                       </tbody>
                     </table>
                   </div>
-                  <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+                  <div className="mt-3 flex items-center justify-between text-xs text-muted">
                     <span>
                       Showing {pageOffset + 1}–{Math.min(pageOffset + pageLimit, samplesPage?.total ?? 0)} of{" "}
                       {samplesPage?.total ?? 0}
@@ -983,7 +987,7 @@ export const DatasetExplorerPage: React.FC = () => {
                         type="button"
                         disabled={pageOffset === 0}
                         onClick={() => setPageOffset(Math.max(0, pageOffset - pageLimit))}
-                        className="rounded-lg border border-slate-200 px-2.5 py-1 disabled:opacity-40 dark:border-slate-700"
+                        className="rounded-lg border border-line px-2.5 py-1 disabled:opacity-40 dark:border-slate-700"
                       >
                         Previous
                       </button>
@@ -991,7 +995,7 @@ export const DatasetExplorerPage: React.FC = () => {
                         type="button"
                         disabled={pageOffset + pageLimit >= (samplesPage?.total ?? 0)}
                         onClick={() => setPageOffset(pageOffset + pageLimit)}
-                        className="rounded-lg border border-slate-200 px-2.5 py-1 disabled:opacity-40 dark:border-slate-700"
+                        className="rounded-lg border border-line px-2.5 py-1 disabled:opacity-40 dark:border-slate-700"
                       >
                         Next
                       </button>

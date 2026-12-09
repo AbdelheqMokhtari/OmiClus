@@ -32,7 +32,20 @@ export const PlotlyChart: React.FC<PlotlyChartProps> = React.memo(
         ...config,
       };
 
-      void Plotly.react(el, data, layout, mergedConfig);
+      const mergedLayout: Partial<Layout> = {
+        ...layout,
+        font: {
+          family: '"Geist Sans", system-ui, sans-serif',
+          size: 11,
+          ...layout.font,
+        },
+        hoverlabel: {
+          font: { family: '"Geist Mono", monospace', size: 11 },
+          ...layout.hoverlabel,
+        },
+      };
+
+      void Plotly.react(el, data, mergedLayout, mergedConfig);
 
       const handleClick = (evt: Plotly.PlotMouseEvent) => {
         if (!evt.points?.length || !onClickRef.current) return;

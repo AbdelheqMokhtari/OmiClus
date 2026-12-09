@@ -2,12 +2,84 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Light mode — Soft Mineral */
+  --bg-main: #F7F7F3;
+  --bg-sidebar: #F0F1EC;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #EAECE6;
+  --text-primary: #242B2A;
+  --text-secondary: #667370;
+  --accent-primary: #397E78;
+  --accent-hover: #28645F;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: rgba(57, 126, 120, 0.11);
+  --accent-secondary: #8D83AD;
+  --secondary-soft: rgba(141, 131, 173, 0.13);
+  --accent-tertiary: #BD816C;
+  --tertiary-soft: rgba(189, 129, 108, 0.13);
+  --border-subtle: #DFE4DF;
+}
+
+.dark {
+  /* Dark mode — Deep Graphite */
+  --bg-main: #151C1E;
+  --bg-sidebar: #1B2426;
+  --bg-card: #222C2E;
+  --bg-subtle: #283436;
+  --text-primary: #E9EDE9;
+  --text-secondary: #A1AFAC;
+  --accent-primary: #82B9AF;
+  --accent-hover: #A0CDC4;
+  --accent-contrast: #151C1E;
+  --accent-soft: rgba(130, 185, 175, 0.14);
+  --accent-secondary: #ADA3CA;
+  --secondary-soft: rgba(173, 163, 202, 0.15);
+  --accent-tertiary: #D3A08C;
+  --tertiary-soft: rgba(211, 160, 140, 0.15);
+  --border-subtle: #344143;
+}
+
 @layer base {
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
   body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  *:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
   }
 }
 
 .h-15 {
   height: 3.75rem;
+}
+
+/* Shared semantic component helpers */
+.sci-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(20, 28, 28, 0.04);
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.sci-input {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.sci-input:focus {
+  border-color: var(--accent-primary);
+  outline: none;
 }

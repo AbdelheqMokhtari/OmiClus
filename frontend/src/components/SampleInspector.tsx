@@ -2,6 +2,7 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Crosshair, Dna, Layers, Microscope, Tag } from "lucide-react";
 import { api } from "@/services/apiClient";
+import { useAppStore } from "@/stores/useAppStore";
 import { getClusterColor } from "@/utils/colors";
 import { LoadingSkeleton } from "./LoadingSkeleton";
 
@@ -15,6 +16,7 @@ interface SampleInspectorProps {
 
 export const SampleInspector: React.FC<SampleInspectorProps> = React.memo(
   ({ datasetId, spotId, assignedCluster, referenceLabel, hasImage }) => {
+    const theme = useAppStore((s) => s.theme);
     const { data, isLoading, isError, error } = useQuery({
       queryKey: ["sample-detail", datasetId, spotId],
       queryFn: () => api.getSampleDetail(datasetId, spotId!),
@@ -24,37 +26,40 @@ export const SampleInspector: React.FC<SampleInspectorProps> = React.memo(
 
     if (!spotId) {
       return (
-        <aside className="flex h-full flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">
-            <Crosshair className="h-6 w-6" />
+        <aside className="sci-card flex h-full flex-col items-center justify-center p-6 text-center">
+          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft text-accent">
+            <Crosshair className="h-5 w-5" />
           </div>
-          <h3 className="mt-4 text-sm font-semibold text-slate-900 dark:text-slate-100">
-            Biomedical Sample Inspector
-          </h3>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-            Click any spot in the spatial tissue map or 2D embedding to inspect its molecular profile, coordinates, and histology patch.
+          <h3 className="mt-4 text-sm font-medium text-ink">Biomedical Sample Inspector</h3>
+          <p className="mt-1.5 text-xs leading-relaxed text-muted">
+            Click any spot in the spatial tissue map or embedding to inspect its molecular profile,
+            coordinates, and histology patch.
           </p>
         </aside>
       );
     }
 
-    const clusterColor = assignedCluster !== null ? getClusterColor(assignedCluster) : "#64748B";
+    const clusterColor =
+      assignedCluster !== null ? getClusterColor(assignedCluster, theme) : "var(--text-secondary)";
 
     return (
-      <aside className="flex h-full flex-col gap-4 overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+      <aside className="sci-card flex h-full flex-col gap-4 overflow-y-auto p-4">
+        <div className="flex items-start justify-between gap-2 border-b border-line pb-3">
           <div className="min-w-0">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-accent">
               Spot Inspector
             </span>
-            <h3 className="truncate font-mono text-sm font-semibold text-slate-900 dark:text-slate-100" title={spotId}>
+            <h3 className="truncate font-mono text-sm font-semibold text-ink" title={spotId}>
               {spotId}
             </h3>
           </div>
           {assignedCluster !== null && (
             <span
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-white"
-              style={{ backgroundColor: clusterColor }}
+              className="inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold text-white"
+              style={{
+                backgroundColor: clusterColor,
+                color: theme === "dark" ? "#151C1E" : "#FFFFFF",
+              }}
             >
               Domain {assignedCluster + 1}
             </span>
@@ -63,21 +68,21 @@ export const SampleInspector: React.FC<SampleInspectorProps> = React.memo(
 
         {/* Reference Label vs Predicted Cluster distinction */}
         <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="rounded-xl border border-slate-200/70 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/40">
-            <div className="flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              <Layers className="h-3.5 w-3.5 text-teal-600" />
+          <div className="rounded-lg border border-line bg-subtle/60 p-2.5">
+            <div className="flex items-center gap-1 text-[11px] font-medium text-muted">
+              <Layers className="h-3.5 w-3.5 text-accent" />
               <span>Predicted</span>
             </div>
-            <div className="mt-1 font-semibold text-slate-900 dark:text-slate-100">
-              {assignedCluster !== null ? `Cluster ${assignedCluster + 1}` : "Unclustered"}
+            <div className="mt-1 font-medium text-ink">
+              {assignedCluster !== null ? `Domain ${assignedCluster + 1}` : "Unclustered"}
             </div>
           </div>
-          <div className="rounded-xl border border-slate-200/70 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/40">
-            <div className="flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              <Tag className="h-3.5 w-3.5 text-violet-600" />
+          <div className="rounded-lg border border-line bg-subtle/60 p-2.5">
+            <div className="flex items-center gap-1 text-[11px] font-medium text-muted">
+              <Tag className="h-3.5 w-3.5 text-secondary" />
               <span>Reference</span>
             </div>
-            <div className="mt-1 font-semibold text-slate-900 dark:text-slate-100">
+            <div className="mt-1 font-medium text-ink">
               {referenceLabel || data?.reference_label || "Not annotated"}
             </div>
           </div>
@@ -85,7 +90,7 @@ export const SampleInspector: React.FC<SampleInspectorProps> = React.memo(
 
         {isLoading && <LoadingSkeleton className="h-52 w-full" />}
         {isError && (
-          <div className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+          <div className="rounded-lg border border-tertiary/30 bg-tertiary-soft p-3 text-xs text-tertiary">
             Could not load spot details:{" "}
             {error instanceof Error ? error.message : "Backend request failed"}
           </div>
@@ -93,52 +98,49 @@ export const SampleInspector: React.FC<SampleInspectorProps> = React.memo(
 
         {data && (
           <>
-            {/* Histology patch crop (available in live backend mode) */}
             {hasImage && data.image_patch_url && (
-              <div className="rounded-xl border border-slate-200/80 p-2.5 dark:border-slate-800">
-                <div className="mb-2 flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
+              <div className="rounded-lg border border-line p-2.5">
+                <div className="mb-2 flex items-center justify-between text-xs font-medium text-ink">
                   <span className="flex items-center gap-1.5">
-                    <Microscope className="h-3.5 w-3.5 text-teal-600" />
+                    <Microscope className="h-3.5 w-3.5 text-accent" />
                     Histology Spot Patch
                   </span>
-                  <span className="font-mono text-[11px] text-slate-400">
+                  <span className="font-mono text-[11px] text-muted">
                     ({data.image_x?.toFixed(0)}, {data.image_y?.toFixed(0)}) px
                   </span>
                 </div>
                 <img
                   src={data.image_patch_url}
                   alt={`Histology patch for ${spotId}`}
-                  className="h-36 w-full rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+                  className="h-36 w-full rounded-lg border border-line object-cover"
                 />
               </div>
             )}
 
-            {/* Spatial coordinates & RNA summary */}
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-lg bg-slate-50 p-2 dark:bg-slate-800/50">
-                <div className="text-[10px] uppercase text-slate-500">Coords</div>
-                <div className="mt-0.5 font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
+              <div className="rounded-lg bg-subtle/70 p-2">
+                <div className="text-[10px] uppercase text-muted">Coords</div>
+                <div className="mt-0.5 font-mono text-xs font-semibold text-ink">
                   {data.x.toFixed(1)}, {data.y.toFixed(1)}
                 </div>
               </div>
-              <div className="rounded-lg bg-slate-50 p-2 dark:bg-slate-800/50">
-                <div className="text-[10px] uppercase text-slate-500">RNA Sum</div>
-                <div className="mt-0.5 font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
+              <div className="rounded-lg bg-subtle/70 p-2">
+                <div className="text-[10px] uppercase text-muted">RNA Sum</div>
+                <div className="mt-0.5 font-mono text-xs font-semibold text-ink">
                   {data.summary_stats.total_rna_counts?.toLocaleString() ?? "—"}
                 </div>
               </div>
-              <div className="rounded-lg bg-slate-50 p-2 dark:bg-slate-800/50">
-                <div className="text-[10px] uppercase text-slate-500">Detected</div>
-                <div className="mt-0.5 font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
+              <div className="rounded-lg bg-subtle/70 p-2">
+                <div className="text-[10px] uppercase text-muted">Detected</div>
+                <div className="mt-0.5 font-mono text-xs font-semibold text-ink">
                   {data.summary_stats.detected_genes?.toLocaleString() ?? "—"}
                 </div>
               </div>
             </div>
 
-            {/* Top RNA Features */}
             <div>
-              <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
-                <Dna className="h-3.5 w-3.5 text-blue-600" />
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-ink">
+                <Dna className="h-3.5 w-3.5 text-accent" />
                 <span>Top Expressed RNA Features</span>
               </div>
               <div className="space-y-1.5">
@@ -148,16 +150,11 @@ export const SampleInspector: React.FC<SampleInspectorProps> = React.memo(
                   return (
                     <div key={item.feature} className="text-xs">
                       <div className="flex justify-between text-[11px]">
-                        <span className="truncate font-mono text-slate-700 dark:text-slate-300">
-                          {item.feature}
-                        </span>
-                        <span className="font-mono text-slate-500">{item.value.toFixed(2)}</span>
+                        <span className="truncate font-mono text-ink">{item.feature}</span>
+                        <span className="font-mono text-muted">{item.value.toFixed(2)}</span>
                       </div>
-                      <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                        <div
-                          className="h-full rounded-full bg-teal-600 dark:bg-teal-500"
-                          style={{ width: `${pct}%` }}
-                        />
+                      <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-subtle">
+                        <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   );
@@ -165,11 +162,10 @@ export const SampleInspector: React.FC<SampleInspectorProps> = React.memo(
               </div>
             </div>
 
-            {/* Extra Omics Profiles (ADT / ATAC) */}
             {Object.entries(data.extra_omics_profiles).map(([modality, entries]) => (
               <div key={modality}>
-                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-800 dark:text-slate-200">
-                  <span className="h-2 w-2 rounded-full bg-violet-600" />
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-ink">
+                  <span className="h-2 w-2 rounded-full bg-secondary" />
                   <span>Top {modality} Features</span>
                 </div>
                 <div className="space-y-1.5">
@@ -179,16 +175,11 @@ export const SampleInspector: React.FC<SampleInspectorProps> = React.memo(
                     return (
                       <div key={item.feature} className="text-xs">
                         <div className="flex justify-between text-[11px]">
-                          <span className="truncate font-mono text-slate-700 dark:text-slate-300">
-                            {item.feature}
-                          </span>
-                          <span className="font-mono text-slate-500">{item.value.toFixed(2)}</span>
+                          <span className="truncate font-mono text-ink">{item.feature}</span>
+                          <span className="font-mono text-muted">{item.value.toFixed(2)}</span>
                         </div>
-                        <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                          <div
-                            className="h-full rounded-full bg-violet-600 dark:bg-violet-500"
-                            style={{ width: `${pct}%` }}
-                          />
+                        <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-subtle">
+                          <div className="h-full rounded-full bg-secondary" style={{ width: `${pct}%` }} />
                         </div>
                       </div>
                     );

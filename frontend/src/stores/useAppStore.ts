@@ -41,9 +41,20 @@ interface AppState {
   setTunedParams: (params: TunedWorkspaceParams | null) => void;
 }
 
+function getInitialTheme(): "light" | "dark" {
+  try {
+    const saved = localStorage.getItem("theme");
+    if (saved === "light" || saved === "dark") return saved;
+    if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) return "dark";
+  } catch {
+    // ignore storage errors
+  }
+  return "light";
+}
+
 export const useAppStore = create<AppState>((set) => ({
   activeSection: "explorer",
-  theme: "light",
+  theme: getInitialTheme(),
   sidebarCollapsed: false,
   selectedDatasetId: "hln",
   selectedResultId: null,
@@ -61,6 +72,11 @@ export const useAppStore = create<AppState>((set) => ({
     set((s) => {
       const next = s.theme === "light" ? "dark" : "light";
       document.documentElement.classList.toggle("dark", next === "dark");
+      try {
+        localStorage.setItem("theme", next);
+      } catch {
+        // ignore storage errors
+      }
       return { theme: next };
     }),
   toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
