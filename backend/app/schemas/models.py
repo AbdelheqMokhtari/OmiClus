@@ -262,7 +262,7 @@ class OptunaRequest(BaseModel):
     selected_views: list[str] | None = None
     selection: str = "molecular"
     metric: Literal["silhouette", "spatial_neighbor_coherence", "calinski_harabasz", "davies_bouldin"] = "silhouette"
-    n_trials: int = Field(default=6, ge=2, le=25)
+    n_trials: int = Field(default=15, ge=2, le=500)
     dimensions: int = Field(default=32, ge=1, le=256)
     max_features: int = Field(default=2000, ge=100, le=50000)
     graph_type: Literal["knn", "mutual_knn", "radius", "gaussian", "delaunay", "gabriel"] = "knn"

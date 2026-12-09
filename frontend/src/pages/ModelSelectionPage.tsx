@@ -607,15 +607,22 @@ export const ModelSelectionPage: React.FC = () => {
  </div>
 
  <div>
- <div className="flex justify-between font-medium">
+ <div className="flex items-center justify-between font-medium">
  <span className="text-muted">Optuna Trials</span>
- <span className="font-mono font-bold text-secondary">{nTrials}</span>
+ <input
+ type="number"
+ min={2}
+ max={500}
+ value={nTrials}
+ onChange={(e) => setNTrials(Math.max(2, Math.min(500, Number(e.target.value) || 2)))}
+ className="w-16 rounded-lg border border-line px-2 py-0.5 text-center font-mono text-xs font-bold text-secondary"
+ />
  </div>
  <input
  type="range"
- min={3}
- max={25}
- value={nTrials}
+ min={2}
+ max={200}
+ value={Math.min(200, nTrials)}
  onChange={(e) => setNTrials(Number(e.target.value))}
  className="mt-2 w-full accent-[var(--accent-secondary)]"
  />
