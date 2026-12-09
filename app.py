@@ -17,7 +17,8 @@ st.set_page_config(page_title="Digital Histology Lab", page_icon="🔬", layout=
 st.markdown("""
 <style>
 [data-testid="stSidebar"], [data-testid="collapsedControl"] {display:none}
-.stApp {background:linear-gradient(180deg,#f7faf9 0%,#eef4f2 100%);color:#16202A} [data-testid="stHeader"] {background:transparent}
+.stApp {background:linear-gradient(180deg,#f7faf9 0%,#eef4f2 100%);color:#16202A}
+[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stStatusWidget"], [data-testid="stDecoration"], .stDeployButton {display:none !important}
 .block-container {max-width:1400px;padding-top:2rem;padding-bottom:4rem}
 .lab-card {background:rgba(255,255,255,.92);border:1px solid #d5e2de;border-radius:18px;padding:1.15rem 1.3rem;margin:.45rem 0 .9rem;box-shadow:0 10px 28px rgba(22,52,48,.06)}
 .lab-kicker {color:#0F766E;font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
