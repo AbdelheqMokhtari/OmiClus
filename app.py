@@ -29,9 +29,9 @@ button[kind="primary"] {background:#0F766E;border-color:#0F766E}
 
 BENCHMARKS = {
     "hln": ("HLN", 10, "RNA · ADT · Tissue image · Coordinates"),
-    "mouse": ("Mouse Brain", 15, "RNA · ATAC · Tissue image · Coordinates"),
+    "mouse": ("Mouse Brain", 14, "RNA · ATAC · Tissue image · Coordinates"),
     "spots": ("SPOTS", 5, "RNA · Tissue image · Coordinates"),
-    "stereo": ("Stereo-CITE-seq", 5, "RNA · Coordinates"),
+    "stereo": ("Stereo-CITE-seq", 8, "RNA · Coordinates"),
     "sim": ("SpatialGlue Sim", 5, "RNA · Ground-truth map · Coordinates"),
 }
 
@@ -190,7 +190,9 @@ if dataset is not None:
         st.markdown('<div class="lab-card"><span class="lab-kicker">02 · Spatial coordinates</span></div>', unsafe_allow_html=True)
         st.pyplot(coordinate_preview(dataset), clear_figure=True)
     st.markdown('<div class="lab-card"><span class="lab-kicker">03 · Analysis recipe</span><br><span class="lab-muted">Start with raw data. Configure preprocessing and graph construction first; choose representations only after they exist.</span></div>', unsafe_allow_html=True)
-    reference_k = int(len(np.unique(dataset.labels))) if dataset.labels is not None else int(default_k)
+    valid_reference = [] if dataset.labels is None else [str(value).strip() for value in dataset.labels
+                                                         if str(value).strip().lower() not in {"", "-1", "nan", "none"}]
+    reference_k = len(set(valid_reference)) if len(set(valid_reference)) > 1 else int(default_k)
     reference_k = max(2, min(reference_k, min(30, len(dataset.coords) - 1)))
     k = st.slider("Number of clusters (K)", min_value=2, max_value=min(30, len(dataset.coords) - 1), value=reference_k, step=1)
     with st.expander("Advanced Graph & View Settings"):

@@ -151,6 +151,10 @@ def load_dataset(alias, data_dir=None):
         # out-of-bounds patches (notably in SPOTS).
         coord_key = "pixel_coords_hires" if "pixel_coords_hires" in spatial else "pixel_coords_fullres"
         pixels = np.asarray(spatial[coord_key], dtype=float)
+        # Expression rows are the canonical order; spatial matrices may carry
+        # the same IDs in a different order.
+        if len(pixels) == len(order):
+            pixels = pixels[order]
         from PIL import Image
         width, height = Image.open(image).size
         # Some GEO HLN exports store full-resolution (row, col) coordinates,

@@ -10,7 +10,7 @@ from src.plotting import spatial_plot, embedding_plot, distribution_plot
 
 DEFAULT_K = {
     "hln": 10, "hln_views": 6,
-    "mouse": 15, "mouse_brain_anterior": 15,
+    "mouse": 14, "mouse_brain_anterior": 14,
     "sim": 5, "spatialglue_sim": 5,
     "stereo": 8, "stereo_cite_seq": 8,
     "spots": 5, "spots_spleen_rep1": 5,
