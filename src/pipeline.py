@@ -55,7 +55,8 @@ class Run:
 @threadpool_limits.wrap(limits=2)
 def run(dataset, k=5, selection="molecular", dimensions=32, neighbors=6,
         temperature=10.0, max_iter=30, tolerance=1e-6, seed=0,
-        precomputed_views=None, precomputed_embedding=None, normalization="auto", patch_radius=32):
+        precomputed_views=None, precomputed_embedding=None, normalization="auto", patch_radius=32,
+        max_features=2000, graph_type="knn", graph_radius=None):
     started = time.perf_counter()
     dataset.validate()
     if not 2 <= k < len(dataset.coords):
@@ -63,7 +64,7 @@ def run(dataset, k=5, selection="molecular", dimensions=32, neighbors=6,
     if precomputed_views is not None and precomputed_embedding is not None:
         raise ValueError("Choose precomputed views or a precomputed embedding, not both.")
     torch.set_num_threads(2)
-    graph = spatial_graph(dataset.coords, neighbors)
+    graph = spatial_graph(dataset.coords, neighbors, graph_type=graph_type, radius=graph_radius)
     provenance = None
     if precomputed_embedding is not None:
         payload, provenance = read_artifact(precomputed_embedding, dataset)
@@ -95,7 +96,8 @@ def run(dataset, k=5, selection="molecular", dimensions=32, neighbors=6,
                 raise ValueError("Precomputed view rows must match the dataset.")
             descriptions = {name: provenance["view_descriptions"][name] for name in names}
         else:
-            views, descriptions, graph = build_views(dataset, selection, dimensions, neighbors, seed, normalization, patch_radius)
+            views, descriptions, graph = build_views(dataset, selection, dimensions, neighbors, seed, normalization,
+                                                     patch_radius, max_features, graph_type, graph_radius)
         result = lmgec(list(views.values()), k, temperature=temperature, max_iter=max_iter, tolerance=tolerance, seed=seed)
         nature = "Weighted consensus of orthogonal linear projections of " + ", ".join(views) + "; learned by alternating LMGEC clustering updates. Coordinates define graph neighbors; they are not expression features."
     evaluated_metrics = evaluate(result.embedding, result.labels, graph, dataset.labels, seed)
@@ -119,7 +121,8 @@ def run(dataset, k=5, selection="molecular", dimensions=32, neighbors=6,
         "reference_annotation": reference_summary(dataset),
         "config": {"selection": selection, "dimensions": dimensions, "neighbors": neighbors,
                    "temperature": temperature, "max_iter": max_iter, "tolerance": tolerance,
-                   "normalization": normalization, "patch_radius": patch_radius},
+                   "normalization": normalization, "patch_radius": patch_radius, "max_features": max_features,
+                   "graph_type": graph_type, "graph_radius": graph_radius},
         "elapsed_seconds": time.perf_counter() - started,
     }
     if consistency_reports:

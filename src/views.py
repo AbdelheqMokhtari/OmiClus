@@ -3,18 +3,67 @@ import numpy as np
 import torch
 from scipy import sparse
 from sklearn.decomposition import PCA, TruncatedSVD
-from sklearn.neighbors import kneighbors_graph
+from sklearn.neighbors import kneighbors_graph, radius_neighbors_graph, NearestNeighbors
+from scipy.spatial import Delaunay
 from sklearn.preprocessing import StandardScaler
 from PIL import Image
 from threadpoolctl import threadpool_limits
 
 
-def spatial_graph(coords, neighbors=6):
+def spatial_graph(coords, neighbors=6, graph_type="knn", radius=None, gaussian_sigma=None):
     n = len(coords)
     if neighbors < 1:
         raise ValueError("Neighbors must be positive.")
-    a = kneighbors_graph(coords, min(neighbors, n - 1), mode="connectivity", include_self=False)
-    a = a.maximum(a.T).tocsr()
+    graph_type = graph_type.lower().replace("-", "_")
+    if graph_type in {"knn", "mutual_knn", "gaussian"}:
+        nn = NearestNeighbors(n_neighbors=min(neighbors + 1, n)).fit(coords)
+        distances, indices = nn.kneighbors(coords)
+        distances, indices = distances[:, 1:], indices[:, 1:]
+        rows = np.repeat(np.arange(n), indices.shape[1])
+        cols = indices.ravel()
+        if graph_type == "gaussian":
+            sigma = float(gaussian_sigma or np.median(distances[distances > 0]) or 1.0)
+            weights = np.exp(-(distances.ravel() ** 2) / (2 * sigma ** 2))
+        else:
+            weights = np.ones_like(distances.ravel())
+        a = sparse.csr_matrix((weights, (rows, cols)), shape=(n, n))
+        if graph_type == "mutual_knn":
+            a = a.minimum(a.T)
+        else:
+            a = a.maximum(a.T)
+    elif graph_type == "radius":
+        if radius is None or radius <= 0:
+            nn = NearestNeighbors(n_neighbors=min(neighbors + 1, n)).fit(coords)
+            distances, _ = nn.kneighbors(coords)
+            radius = float(np.median(distances[:, -1]))
+        a = radius_neighbors_graph(coords, radius=float(radius), mode="connectivity", include_self=False)
+        a = a.maximum(a.T).tocsr()
+    elif graph_type in {"delaunay", "gabriel"}:
+        if n < 3:
+            a = sparse.csr_matrix((n, n))
+        else:
+            tri = Delaunay(coords)
+            edges = set()
+            for simplex in tri.simplices:
+                for i in range(len(simplex)):
+                    for j in range(i + 1, len(simplex)):
+                        u, v = sorted((int(simplex[i]), int(simplex[j])))
+                        edges.add((u, v))
+            if graph_type == "gabriel":
+                # Gabriel edges are the Delaunay edges whose diameter disk is
+                # empty; this inexpensive test is adequate for spot layouts.
+                keep = []
+                for u, v in edges:
+                    center = (coords[u] + coords[v]) / 2
+                    r2 = np.sum((coords[u] - center) ** 2)
+                    d2 = np.sum((coords - center) ** 2, axis=1)
+                    if np.count_nonzero(d2 < r2 - 1e-12) == 0:
+                        keep.append((u, v))
+                edges = keep
+            rows, cols = zip(*edges) if edges else ([], [])
+            a = sparse.coo_matrix((np.ones(len(rows) * 2), (list(rows) + list(cols), list(cols) + list(rows))), shape=(n, n)).tocsr()
+    else:
+        raise ValueError("Graph type must be knn, mutual_knn, radius, gaussian, delaunay, or gabriel.")
     a.setdiag(1)
     degree = np.asarray(a.sum(axis=1)).ravel()
     d = sparse.diags(1.0 / np.sqrt(degree))
@@ -102,14 +151,15 @@ def image_view(image, coords, scale=1.0, radius=32, batch_size=32):
     return np.concatenate(embeddings)
 
 
-def build_views(dataset, selection="molecular", dimensions=32, neighbors=6, seed=0, normalization="auto", patch_radius=32):
+def build_views(dataset, selection="molecular", dimensions=32, neighbors=6, seed=0, normalization="auto", patch_radius=32,
+                max_features=2000, graph_type="knn", graph_radius=None):
     """Strategies gracefully omit unavailable images; explicit names are strict."""
     strategies = {"molecular", "raw", "propagated", "all"}
     explicit = selection not in strategies
     requested = [s.strip() for s in selection.split(",")] if explicit else []
     visual = dataset.image is not None and (selection in {"raw", "propagated", "all"} or bool(set(requested) & {"X2", "H2"}))
-    graph = spatial_graph(dataset.coords, neighbors)
-    views = {"X1": molecular_view(dataset.expression, dimensions, seed=seed, normalization=normalization)}
+    graph = spatial_graph(dataset.coords, neighbors, graph_type=graph_type, radius=graph_radius)
+    views = {"X1": molecular_view(dataset.expression, dimensions, max_features=max_features, seed=seed, normalization=normalization)}
     normalization_text = {"auto": "library normalization and log1p for nonnegative input; skipped for signed input",
                           "counts": "library-size normalization to 10,000 and log1p",
                           "none": "input used without count normalization/log1p"}[normalization]
@@ -120,10 +170,10 @@ def build_views(dataset, selection="molecular", dimensions=32, neighbors=6, seed
             views[name] = adt_view(value, dimensions, seed=seed)
             descriptions[name] = "ADT: log1p centered CLR normalization, variable features, scaled PCA/SVD"
         elif key == "atac":
-            views[name] = molecular_view(value, dimensions, seed=seed, normalization="none")
+            views[name] = molecular_view(value, dimensions, max_features=max_features, seed=seed, normalization="none")
             descriptions[name] = "ATAC: released normalized peaks used without count re-normalization, variable features, scaled PCA/SVD"
         else:
-            views[name] = molecular_view(value, dimensions, seed=seed, normalization=normalization)
+            views[name] = molecular_view(value, dimensions, max_features=max_features, seed=seed, normalization=normalization)
             descriptions[name] = f"Separate {key.upper()} molecular view: {normalization_text}; variable features, scaled PCA/SVD"
     if visual:
         image_coords = dataset.image_coords if dataset.image_coords is not None else dataset.coords

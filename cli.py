@@ -122,6 +122,9 @@ def parser():
     p.add_argument("--seed", type=int, default=0, help="Random seed for projections, optimization, and display (default: 0)")
     p.add_argument("--normalization", choices=["auto", "counts", "none"], default="auto", help="RNA normalization mode (default: auto)")
     p.add_argument("--patch-radius", type=int, default=32, help="Histology patch radius in image pixels (default: 32)")
+    p.add_argument("--max-features", type=int, default=2000, help="Maximum informative genes/peaks retained per molecular view (default: 2000)")
+    p.add_argument("--graph", dest="graph_type", choices=["knn", "mutual_knn", "radius", "gaussian", "delaunay", "gabriel"], default="knn", help="Spatial graph construction method (default: knn)")
+    p.add_argument("--graph-radius", type=float, help="Radius for --graph radius (auto-derived when omitted)")
     p.add_argument("--image", nargs="?", const="auto", help="Enable histology patch features; optionally provide an image path (default: matching full-resolution image)")
     group = p.add_mutually_exclusive_group()
     group.add_argument("--precomputed-views", type=Path)
@@ -157,7 +160,8 @@ def main(argv=None):
             result = run(dataset, k=k, selection=args.views, dimensions=args.dimensions,
                          neighbors=args.neighbors, temperature=args.temperature, max_iter=args.max_iter,
                          tolerance=args.tolerance, seed=args.seed, normalization=args.normalization,
-                         patch_radius=args.patch_radius, precomputed_views=args.precomputed_views,
+                         patch_radius=args.patch_radius, max_features=args.max_features, graph_type=args.graph_type,
+                         graph_radius=args.graph_radius, precomputed_views=args.precomputed_views,
                          precomputed_embedding=args.precomputed_embedding)
             summary = _short_report(result, dataset)
             print(f"\n{dataset.name}  spots={summary['spots']}  clusters={summary['clusters']}")

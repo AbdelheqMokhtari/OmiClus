@@ -9,15 +9,20 @@ from src.data import Dataset, DEFAULT_DATA_ROOT, load_dataset, load_matrix
 from src.pipeline import run, write_mat
 from src.plotting import embedding_plot, spatial_plot
 from src.labels import reference_summary
+from src.views import build_views, molecular_view
+from src.views import spatial_graph
+from sklearn.cluster import KMeans
 
 st.set_page_config(page_title="Digital Histology Lab", page_icon="🔬", layout="wide", initial_sidebar_state="collapsed")
 st.markdown("""
 <style>
 [data-testid="stSidebar"], [data-testid="collapsedControl"] {display:none}
-.stApp {background:#F7F9F8;color:#16202A} [data-testid="stHeader"] {background:transparent}
-.lab-card {background:#fff;border:1px solid #DCE4E2;border-radius:12px;padding:1rem;margin:.4rem 0 .8rem}
+.stApp {background:linear-gradient(180deg,#f7faf9 0%,#eef4f2 100%);color:#16202A} [data-testid="stHeader"] {background:transparent}
+.block-container {max-width:1400px;padding-top:2rem;padding-bottom:4rem}
+.lab-card {background:rgba(255,255,255,.92);border:1px solid #d5e2de;border-radius:18px;padding:1.15rem 1.3rem;margin:.45rem 0 .9rem;box-shadow:0 10px 28px rgba(22,52,48,.06)}
 .lab-kicker {color:#0F766E;font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
-.lab-muted {color:#52606D} div[data-testid="stMetric"] {background:#fff;border:1px solid #DCE4E2;border-radius:12px;padding:.7rem}
+.lab-muted {color:#52606D} div[data-testid="stMetric"] {background:#fff;border:1px solid #DCE4E2;border-radius:14px;padding:.7rem;box-shadow:0 6px 18px rgba(22,52,48,.05)}
+div[data-baseweb="tab-list"] {gap:8px} button[data-baseweb="tab"] {border-radius:999px;padding:.5rem 1rem}
 button[kind="primary"] {background:#0F766E;border-color:#0F766E}
 </style>
 """, unsafe_allow_html=True)
@@ -51,9 +56,10 @@ def cluster_figure(dataset, labels, opacity=70, point_size=14):
 def coordinate_preview(dataset):
     """Show the raw spatial grid without implying any discovered clusters."""
     fig, ax = plt.subplots(figsize=(7, 6), constrained_layout=True)
-    coords = np.asarray(dataset.coords)
+    coords = np.asarray(dataset.image_coords if dataset.image_coords is not None else dataset.coords)
     ax.scatter(coords[:, 0], coords[:, 1], s=12, color="#0F766E", alpha=.65)
-    ax.invert_yaxis()
+    if dataset.image_coords is None:
+        ax.invert_yaxis()
     ax.set_aspect("equal")
     ax.set(title="Raw spatial grid · before clustering", xlabel="x", ylabel="y")
     return fig
@@ -83,15 +89,11 @@ dataset, alias = None, "custom"
 if mode == "Explore Benchmark Datasets":
     alias = st.selectbox("Benchmark dataset", list(BENCHMARKS), index=2, format_func=lambda key: BENCHMARKS[key][0])
     label, default_k, modalities = BENCHMARKS[alias]
-    st.caption(f"{modalities}  ·  reference data: `{DEFAULT_DATA_ROOT}`")
+    st.caption(modalities)
     try:
         dataset = load_dataset(alias)
     except (OSError, ValueError, KeyError) as exc:
         st.error(f"Dataset unavailable: {exc}")
-    replacement = st.file_uploader("Optional replacement tissue image", type=["png", "jpg", "jpeg", "tif", "tiff"], key="benchmark_image")
-    if dataset is not None and replacement is not None:
-        dataset.image = replacement
-        dataset.image_scale = st.number_input("Coordinate-to-image scale", min_value=.000001, value=float(dataset.image_scale), format="%.6f")
 else:
     default_k = 5
     dataset = upload_dataset()
@@ -103,10 +105,15 @@ if dataset is not None:
     m3.metric("Extra omics", len(dataset.extras))
     m4.metric("Tissue image", "Available" if dataset.image is not None else "Not attached")
     annotation = reference_summary(dataset)
-    if dataset.image is not None:
-        st.image(dataset.image, caption="Raw tissue image · before clustering", width="stretch")
-    else:
-        st.info("No microscope image is attached to this benchmark. The raw spatial grid is shown instead; no clusters have been assigned yet.")
+    raw_left, raw_right = st.columns(2, gap="large")
+    with raw_left:
+        st.markdown('<div class="lab-card"><span class="lab-kicker">01 · Tissue context</span></div>', unsafe_allow_html=True)
+        if dataset.image is not None:
+            st.image(dataset.image, caption="Benchmark tissue image", width="stretch")
+        else:
+            st.info("This benchmark has no microscope image.")
+    with raw_right:
+        st.markdown('<div class="lab-card"><span class="lab-kicker">02 · Spatial coordinates</span></div>', unsafe_allow_html=True)
         st.pyplot(coordinate_preview(dataset), clear_figure=True)
     st.markdown('<div class="lab-card"><span class="lab-kicker">Run analysis</span></div>', unsafe_allow_html=True)
     c1, c2, c3 = st.columns([1, 2, 1])
@@ -115,7 +122,12 @@ if dataset is not None:
     run_button = c3.button("Run Spatial Clustering", type="primary", width="stretch")
     with st.expander("Advanced Graph & View Settings"):
         dimensions = st.number_input("PCA/view dimensions", 1, 256, 32)
+        max_features = st.number_input("Informative genes / peaks", 100, 50000, 2000, step=100,
+                                       help="Sparse filtering keeps at most this many highest-variance features per molecular view.")
         neighbors = st.number_input("Spatial neighbors", 1, 100, 6)
+        graph_type = st.selectbox("Graph construction", ["knn", "mutual_knn", "radius", "gaussian", "delaunay", "gabriel"],
+                                 format_func=lambda x: {"knn":"k-NN", "mutual_knn":"Mutual k-NN", "radius":"ε-ball / radius", "gaussian":"Gaussian / RBF", "delaunay":"Delaunay triangulation", "gabriel":"Gabriel graph"}[x])
+        graph_radius = st.number_input("Graph radius (0 = auto)", min_value=0.0, value=0.0, format="%.3f") if graph_type == "radius" else 0.0
         iterations = st.number_input("Maximum iterations", 1, 500, 30)
         tolerance = st.number_input("Convergence tolerance", min_value=0.0, value=1e-6, format="%.1e")
         temperature = st.number_input("View-weight temperature", min_value=.001, value=10.0)
@@ -123,14 +135,80 @@ if dataset is not None:
                                      help="Auto detects count-like matrices; use none for already transformed data.")
         radius = st.number_input("Image patch radius", 1, 256, 32)
         seed = st.number_input("Random seed", min_value=0, value=0)
-    signature = repr((mode, alias, k, strategy, dimensions, neighbors, iterations, tolerance, temperature,
-                      normalization, radius, seed, str(dataset.image)))
+    signature = repr((mode, alias, k, strategy, dimensions, max_features, neighbors, graph_type, graph_radius,
+                      iterations, tolerance, temperature, normalization, radius, seed, str(dataset.image)))
+    prep_col, tune_col, choose_col = st.columns(3)
+    prepare_button = prep_col.button("Prepare views & graph", width="content")
+    optuna_button = tune_col.button("Research parameters", width="content")
+    choose_button = choose_col.button("Suggest K (elbow)", width="content")
+    tune_metric = st.selectbox("Optuna objective", ["silhouette", "spatial_neighbor_coherence", "calinski_harabasz", "davies_bouldin"])
+    tune_trials = st.slider("Optuna trials", 3, 20, 6)
+    if prepare_button:
+        try:
+            with st.spinner("Filtering sparse features, reducing views, and constructing the graph…"):
+                prepared, descriptions, graph = build_views(dataset, strategy, int(dimensions), int(neighbors), int(seed), normalization,
+                                                            int(radius), int(max_features), graph_type,
+                                                            float(graph_radius) if graph_type == "radius" and graph_radius else None)
+                st.session_state.prepared = {"signature": signature, "views": prepared, "descriptions": descriptions,
+                                             "graph_nnz": int(graph.nnz), "graph_type": graph_type}
+        except (ValueError, OSError, RuntimeError, KeyError) as exc:
+            st.error(str(exc))
+    prepared = st.session_state.get("prepared")
+    if prepared and prepared.get("signature") == signature:
+        st.markdown('<div class="lab-card"><span class="lab-kicker">Prepared view stack</span><br><span class="lab-muted">The model will train on these aligned representations.</span></div>', unsafe_allow_html=True)
+        cols = st.columns(min(4, len(prepared["views"])))
+        for i, (name, view) in enumerate(prepared["views"].items()):
+            cols[i % len(cols)].metric(name, f"{view.shape[0]:,} × {view.shape[1]}")
+        st.caption(f"{prepared['graph_type']} graph · {prepared['graph_nnz']:,} normalized edges")
+    if optuna_button:
+        try:
+            import optuna
+            direction = "minimize" if tune_metric == "davies_bouldin" else "maximize"
+            study = optuna.create_study(direction=direction, sampler=optuna.samplers.TPESampler(seed=int(seed)),
+                                        pruner=optuna.pruners.MedianPruner())
+            def objective(trial):
+                trial_k = trial.suggest_int("k", 2, min(15, len(dataset.coords) - 1))
+                trial_neighbors = trial.suggest_int("neighbors", 3, min(20, len(dataset.coords) - 1))
+                trial_dimensions = trial.suggest_int("dimensions", 8, min(100, int(dimensions) * 2))
+                trial_temperature = trial.suggest_float("temperature", 1.0, 30.0, log=True)
+                trial_result = run(dataset, k=trial_k, selection=strategy, dimensions=trial_dimensions,
+                                   neighbors=trial_neighbors, max_iter=min(int(iterations), 10), tolerance=float(tolerance),
+                                   temperature=trial_temperature, seed=int(seed), normalization=normalization,
+                                   patch_radius=int(radius), max_features=int(max_features), graph_type=graph_type,
+                                   graph_radius=float(graph_radius) if graph_type == "radius" and graph_radius else None)
+                value = trial_result.report["metrics"].get(tune_metric)
+                if value is None or not np.isfinite(value):
+                    raise optuna.TrialPruned()
+                return float(value)
+            with st.spinner(f"Running {tune_trials} TPE trials for {tune_metric}…"):
+                study.optimize(objective, n_trials=int(tune_trials), show_progress_bar=False)
+            st.session_state.optuna_result = {"metric": tune_metric, "value": study.best_value, "params": study.best_params}
+        except (ImportError, ValueError, OSError, RuntimeError, KeyError) as exc:
+            st.error(str(exc))
+    if "optuna_result" in st.session_state:
+        research = st.session_state.optuna_result
+        st.success(f"Best {research['metric']}: {research['value']:.4f}")
+        st.json(research["params"])
+    if choose_button:
+        try:
+            with st.spinner("Estimating a practical K range from the preprocessed RNA view…"):
+                x = molecular_view(dataset.expression, int(dimensions), max_features=int(max_features), seed=int(seed), normalization=normalization)
+                ks = list(range(2, min(12, len(x) - 1) + 1)); inertias = [KMeans(k0, n_init=5, random_state=int(seed)).fit(x).inertia_ for k0 in ks]
+                st.session_state.k_suggestion = (ks, inertias)
+        except (ValueError, RuntimeError) as exc:
+            st.error(str(exc))
+    if "k_suggestion" in st.session_state:
+        ks, inertias = st.session_state.k_suggestion
+        fig, ax = plt.subplots(figsize=(7, 2.8), constrained_layout=True); ax.plot(ks, inertias, marker="o", color="#0F766E"); ax.set(xlabel="K", ylabel="Within-cluster inertia", title="Elbow guide for K"); ax.grid(alpha=.2)
+        st.pyplot(fig, clear_figure=True)
+        st.caption("Choose the elbow as a starting point; biological validation and reference metrics remain important.")
     if run_button:
         try:
             with st.spinner("Constructing views and finding spatial domains…"):
                 result = run(dataset, k=int(k), selection=strategy, dimensions=int(dimensions), neighbors=int(neighbors),
                              max_iter=int(iterations), tolerance=float(tolerance), temperature=temperature, seed=int(seed),
-                             normalization=normalization, patch_radius=int(radius))
+                             normalization=normalization, patch_radius=int(radius), max_features=int(max_features),
+                             graph_type=graph_type, graph_radius=float(graph_radius) if graph_type == "radius" and graph_radius else None)
                 mat = BytesIO(); write_mat(mat, result, dataset)
                 csv = "spot_id,cluster\n" + "\n".join(f"{spot},{label}" for spot, label in zip(dataset.spot_ids, result.result.labels))
                 st.session_state.analysis = {"signature": signature, "result": result, "dataset": dataset, "mat": mat.getvalue(), "csv": csv}
