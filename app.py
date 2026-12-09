@@ -116,18 +116,9 @@ if dataset is not None:
         st.markdown('<div class="lab-card"><span class="lab-kicker">02 · Spatial coordinates</span></div>', unsafe_allow_html=True)
         st.pyplot(coordinate_preview(dataset), clear_figure=True)
     st.markdown('<div class="lab-card"><span class="lab-kicker">03 · Analysis recipe</span><br><span class="lab-muted">Choose the representations, preprocessing, graph, and K together. One action prepares the views and trains LMGEC.</span></div>', unsafe_allow_html=True)
-    available_views = ["X1"] + [f"X_{key}" for key in dataset.extras]
-    if dataset.image is not None:
-        available_views.append("X2")
-    available_views += [f"H{name[1:]}" for name in available_views]
     reference_k = int(len(np.unique(dataset.labels))) if dataset.labels is not None else int(default_k)
     reference_k = max(2, min(reference_k, min(30, len(dataset.coords) - 1)))
-    c1, c2, c3 = st.columns([1, 2, 1])
-    k = c1.slider("Number of clusters (K)", min_value=2, max_value=min(30, len(dataset.coords) - 1), value=reference_k, step=1)
-    selected_views = c2.multiselect("Representations to combine", available_views, default=available_views,
-                                    help="Choose the exact molecular, image, and propagated representations used by LMGEC.")
-    strategy = ",".join(selected_views) if selected_views else "X1"
-    run_button = c3.button("Run Spatial Clustering", type="primary", width="stretch")
+    k = st.slider("Number of clusters (K)", min_value=2, max_value=min(30, len(dataset.coords) - 1), value=reference_k, step=1)
     with st.expander("Advanced Graph & View Settings"):
         dimensions = st.number_input("PCA/view dimensions", 1, 256, 32)
         max_features = st.number_input("Informative genes / peaks", 100, 50000, 2000, step=100,
@@ -143,14 +134,38 @@ if dataset is not None:
                                      help="Auto detects count-like matrices; use none for already transformed data.")
         radius = st.number_input("Image patch radius", 1, 256, 32)
         seed = st.number_input("Random seed", min_value=0, value=0)
-    signature = repr((mode, alias, k, strategy, dimensions, max_features, neighbors, graph_type, graph_radius,
-                      iterations, tolerance, temperature, normalization, radius, seed, str(dataset.image)))
+    prep_signature = repr((mode, alias, dimensions, max_features, neighbors, graph_type, graph_radius,
+                           normalization, radius, seed, str(dataset.image)))
+    st.markdown('<div class="lab-card"><span class="lab-kicker">04 · Prepare raw data</span><br><span class="lab-muted">Filtering, normalization, PCA, image embeddings, and graph construction happen here. Representation choices come after this step.</span></div>', unsafe_allow_html=True)
+    prepare_button = st.button("Prepare data & graph", type="primary", width="stretch")
+    if prepare_button:
+        try:
+            with st.spinner("Filtering sparse features, reducing views, and constructing the graph…"):
+                prepared, descriptions, graph = build_views(dataset, "all", int(dimensions), int(neighbors), int(seed), normalization,
+                                                            int(radius), int(max_features), graph_type,
+                                                            float(graph_radius) if graph_type == "radius" and graph_radius else None)
+                st.session_state.prepared = {"signature": prep_signature, "views": prepared, "descriptions": descriptions,
+                                             "graph_nnz": int(graph.nnz), "graph_type": graph_type}
+        except (ValueError, OSError, RuntimeError, KeyError) as exc:
+            st.error(str(exc))
+    prepared = st.session_state.get("prepared")
+    if prepared and prepared.get("signature") == prep_signature:
+        available_views = list(prepared["views"])
+        st.markdown('<div class="lab-card"><span class="lab-kicker">05 · Choose representations</span><br><span class="lab-muted">The raw data is prepared. Select the exact views that LMGEC should combine.</span></div>', unsafe_allow_html=True)
+        selected_views = st.multiselect("Representations to combine", available_views, default=available_views,
+                                        help="Choose molecular, image, and propagated representations.", key="selected_views")
+        strategy = ",".join(selected_views) if selected_views else "X1"
+        signature = repr((prep_signature, k, strategy, iterations, tolerance, temperature))
+        run_button = st.button("Run Spatial Clustering", type="primary", width="stretch")
+    else:
+        selected_views, strategy, signature, run_button = [], "X1", repr((prep_signature, k)), False
+        st.info("Prepare the raw data first. The representation selector will appear when preparation is complete.")
     st.markdown('<div class="lab-card"><span class="lab-kicker">Optional research tools</span><br><span class="lab-muted">Use these only when you want guidance before the main run.</span></div>', unsafe_allow_html=True)
     tune_metric = st.selectbox("Optuna objective", ["silhouette", "spatial_neighbor_coherence", "calinski_harabasz", "davies_bouldin"], key="tune_metric")
     tune_trials = st.slider("Optuna trials", 3, 20, 6, key="tune_trials")
     tune_col, choose_col = st.columns(2)
-    optuna_button = tune_col.button("Research parameters", width="content")
-    choose_button = choose_col.button("Suggest K (elbow)", width="content")
+    optuna_button = tune_col.button("Research parameters", width="content", disabled=not bool(prepared))
+    choose_button = choose_col.button("Suggest K (elbow)", width="content", disabled=not bool(prepared))
     if optuna_button:
         try:
             import optuna
