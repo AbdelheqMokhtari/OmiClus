@@ -115,7 +115,7 @@ if dataset is not None:
     with raw_right:
         st.markdown('<div class="lab-card"><span class="lab-kicker">02 · Spatial coordinates</span></div>', unsafe_allow_html=True)
         st.pyplot(coordinate_preview(dataset), clear_figure=True)
-    st.markdown('<div class="lab-card"><span class="lab-kicker">Run analysis</span></div>', unsafe_allow_html=True)
+    st.markdown('<div class="lab-card"><span class="lab-kicker">03 · Analysis recipe</span><br><span class="lab-muted">Choose the representations, preprocessing, graph, and K together. One action prepares the views and trains LMGEC.</span></div>', unsafe_allow_html=True)
     c1, c2, c3 = st.columns([1, 2, 1])
     k = c1.number_input("Clusters (K)", min_value=2, value=int(default_k), step=1)
     strategy = c2.selectbox("View strategy", ["all", "propagated", "raw", "molecular"], format_func=lambda x: {"all":"Combined local + propagated (X1 + X2 + H1 + H2)", "propagated":"Propagated views (H1 + H2)", "raw":"Precomputed / raw views", "molecular":"Molecular only"}[x])
@@ -137,29 +137,12 @@ if dataset is not None:
         seed = st.number_input("Random seed", min_value=0, value=0)
     signature = repr((mode, alias, k, strategy, dimensions, max_features, neighbors, graph_type, graph_radius,
                       iterations, tolerance, temperature, normalization, radius, seed, str(dataset.image)))
-    prep_col, tune_col, choose_col = st.columns(3)
-    prepare_button = prep_col.button("Prepare views & graph", width="content")
+    st.markdown('<div class="lab-card"><span class="lab-kicker">Optional research tools</span><br><span class="lab-muted">Use these only when you want guidance before the main run.</span></div>', unsafe_allow_html=True)
+    tune_metric = st.selectbox("Optuna objective", ["silhouette", "spatial_neighbor_coherence", "calinski_harabasz", "davies_bouldin"], key="tune_metric")
+    tune_trials = st.slider("Optuna trials", 3, 20, 6, key="tune_trials")
+    tune_col, choose_col = st.columns(2)
     optuna_button = tune_col.button("Research parameters", width="content")
     choose_button = choose_col.button("Suggest K (elbow)", width="content")
-    tune_metric = st.selectbox("Optuna objective", ["silhouette", "spatial_neighbor_coherence", "calinski_harabasz", "davies_bouldin"])
-    tune_trials = st.slider("Optuna trials", 3, 20, 6)
-    if prepare_button:
-        try:
-            with st.spinner("Filtering sparse features, reducing views, and constructing the graph…"):
-                prepared, descriptions, graph = build_views(dataset, strategy, int(dimensions), int(neighbors), int(seed), normalization,
-                                                            int(radius), int(max_features), graph_type,
-                                                            float(graph_radius) if graph_type == "radius" and graph_radius else None)
-                st.session_state.prepared = {"signature": signature, "views": prepared, "descriptions": descriptions,
-                                             "graph_nnz": int(graph.nnz), "graph_type": graph_type}
-        except (ValueError, OSError, RuntimeError, KeyError) as exc:
-            st.error(str(exc))
-    prepared = st.session_state.get("prepared")
-    if prepared and prepared.get("signature") == signature:
-        st.markdown('<div class="lab-card"><span class="lab-kicker">Prepared view stack</span><br><span class="lab-muted">The model will train on these aligned representations.</span></div>', unsafe_allow_html=True)
-        cols = st.columns(min(4, len(prepared["views"])))
-        for i, (name, view) in enumerate(prepared["views"].items()):
-            cols[i % len(cols)].metric(name, f"{view.shape[0]:,} × {view.shape[1]}")
-        st.caption(f"{prepared['graph_type']} graph · {prepared['graph_nnz']:,} normalized edges")
     if optuna_button:
         try:
             import optuna
@@ -205,13 +188,17 @@ if dataset is not None:
     if run_button:
         try:
             with st.spinner("Constructing views and finding spatial domains…"):
+                prepared, descriptions, graph = build_views(dataset, strategy, int(dimensions), int(neighbors), int(seed), normalization,
+                                                            int(radius), int(max_features), graph_type,
+                                                            float(graph_radius) if graph_type == "radius" and graph_radius else None)
                 result = run(dataset, k=int(k), selection=strategy, dimensions=int(dimensions), neighbors=int(neighbors),
                              max_iter=int(iterations), tolerance=float(tolerance), temperature=temperature, seed=int(seed),
                              normalization=normalization, patch_radius=int(radius), max_features=int(max_features),
                              graph_type=graph_type, graph_radius=float(graph_radius) if graph_type == "radius" and graph_radius else None)
                 mat = BytesIO(); write_mat(mat, result, dataset)
                 csv = "spot_id,cluster\n" + "\n".join(f"{spot},{label}" for spot, label in zip(dataset.spot_ids, result.result.labels))
-                st.session_state.analysis = {"signature": signature, "result": result, "dataset": dataset, "mat": mat.getvalue(), "csv": csv}
+                st.session_state.analysis = {"signature": signature, "result": result, "dataset": dataset, "mat": mat.getvalue(), "csv": csv,
+                                             "views": prepared, "descriptions": descriptions, "graph_nnz": int(graph.nnz)}
         except (ValueError, OSError, RuntimeError, KeyError) as exc:
             st.error(str(exc))
     analysis = st.session_state.get("analysis")
@@ -237,6 +224,10 @@ if dataset is not None:
             st.json({name: (None if value is None else round(float(value), 4)) for name, value in report["metrics"].items()})
         with tab2:
             st.write("Views combined in this run:", ", ".join(report.get("views", [])))
+            if analysis.get("views"):
+                st.dataframe([{"View": name, "Shape": f"{value.shape[0]:,} × {value.shape[1]:,}"}
+                              for name, value in analysis["views"].items()], hide_index=True)
+                st.caption(f"Graph: {report.get('config', {}).get('graph_type', 'knn')} · {analysis.get('graph_nnz', 0):,} normalized edges")
             if annotation.get("n_annotated"):
                 st.info(f"Reference labels cover {annotation['n_annotated']:,}/{annotation['n_total']:,} spots.")
         with tab3:
