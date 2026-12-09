@@ -116,9 +116,17 @@ if dataset is not None:
         st.markdown('<div class="lab-card"><span class="lab-kicker">02 · Spatial coordinates</span></div>', unsafe_allow_html=True)
         st.pyplot(coordinate_preview(dataset), clear_figure=True)
     st.markdown('<div class="lab-card"><span class="lab-kicker">03 · Analysis recipe</span><br><span class="lab-muted">Choose the representations, preprocessing, graph, and K together. One action prepares the views and trains LMGEC.</span></div>', unsafe_allow_html=True)
+    available_views = ["X1"] + [f"X_{key}" for key in dataset.extras]
+    if dataset.image is not None:
+        available_views.append("X2")
+    available_views += [f"H{name[1:]}" for name in available_views]
+    reference_k = int(len(np.unique(dataset.labels))) if dataset.labels is not None else int(default_k)
+    reference_k = max(2, min(reference_k, min(30, len(dataset.coords) - 1)))
     c1, c2, c3 = st.columns([1, 2, 1])
-    k = c1.number_input("Clusters (K)", min_value=2, value=int(default_k), step=1)
-    strategy = c2.selectbox("View strategy", ["all", "propagated", "raw", "molecular"], format_func=lambda x: {"all":"Combined local + propagated (X1 + X2 + H1 + H2)", "propagated":"Propagated views (H1 + H2)", "raw":"Precomputed / raw views", "molecular":"Molecular only"}[x])
+    k = c1.slider("Number of clusters (K)", min_value=2, max_value=min(30, len(dataset.coords) - 1), value=reference_k, step=1)
+    selected_views = c2.multiselect("Representations to combine", available_views, default=available_views,
+                                    help="Choose the exact molecular, image, and propagated representations used by LMGEC.")
+    strategy = ",".join(selected_views) if selected_views else "X1"
     run_button = c3.button("Run Spatial Clustering", type="primary", width="stretch")
     with st.expander("Advanced Graph & View Settings"):
         dimensions = st.number_input("PCA/view dimensions", 1, 256, 32)
