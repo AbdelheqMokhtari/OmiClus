@@ -7,3 +7,4 @@ pillow>=10,<13
 matplotlib>=3.8,<4
 streamlit>=1.40,<2
 threadpoolctl>=3,<4
+optuna>=4,<5
