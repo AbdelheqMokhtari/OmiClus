@@ -36,6 +36,20 @@ BENCHMARKS = {
 }
 
 
+@st.cache_data(show_spinner=False)
+def cached_benchmark(alias):
+    """Keep benchmark reloads instantaneous while leaving uploaded data uncached."""
+    return load_dataset(alias)
+
+
+@st.cache_data(show_spinner=False)
+def cached_preparation(alias, dimensions, max_features, neighbors, graph_type, graph_radius,
+                       normalization, patch_radius, seed):
+    dataset = load_dataset(alias)
+    return build_views(dataset, "all", dimensions, neighbors, seed, normalization,
+                       patch_radius, max_features, graph_type, graph_radius)
+
+
 def cluster_figure(dataset, labels, opacity=70, point_size=14):
     if dataset.image is None:
         return spatial_plot(dataset, labels)
@@ -57,11 +71,16 @@ def coordinate_preview(dataset):
     """Show the raw spatial grid without implying any discovered clusters."""
     fig, ax = plt.subplots(figsize=(7, 6), constrained_layout=True)
     coords = np.asarray(dataset.image_coords if dataset.image_coords is not None else dataset.coords)
-    ax.scatter(coords[:, 0], coords[:, 1], s=12, color="#0F766E", alpha=.65)
-    if dataset.image_coords is None:
+    if dataset.image is not None and dataset.image_coords is not None:
+        from PIL import Image
+        ax.imshow(Image.open(dataset.image).convert("RGB"))
+        ax.scatter(coords[:, 0], coords[:, 1], s=9, facecolors="none", edgecolors="#0F766E", alpha=.7, linewidths=.5)
+        ax.set(title="Registered spot centers · before clustering", xlabel="image x", ylabel="image y")
+    else:
+        ax.scatter(coords[:, 0], coords[:, 1], s=12, color="#0F766E", alpha=.65)
         ax.invert_yaxis()
+        ax.set(title="Raw spatial grid · before clustering", xlabel="x", ylabel="y")
     ax.set_aspect("equal")
-    ax.set(title="Raw spatial grid · before clustering", xlabel="x", ylabel="y")
     return fig
 
 
@@ -81,6 +100,61 @@ def upload_dataset():
         st.error(str(exc)); return None
 
 
+def research_tools(dataset, prepared, dimensions, max_features, neighbors, graph_type, graph_radius,
+                   normalization, radius, seed, iterations, tolerance, strategy):
+    """Secondary research controls kept below the primary clustering workflow."""
+    st.markdown('<div class="lab-card"><span class="lab-kicker">Research lab</span><br><span class="lab-muted">Optional model selection tools. They do not change the main run until you apply a choice.</span></div>', unsafe_allow_html=True)
+    tune_metric = st.selectbox("Optimization objective", ["silhouette", "spatial_neighbor_coherence", "calinski_harabasz", "davies_bouldin"], key="tune_metric")
+    tune_trials = st.slider("Optuna trials", 3, 20, 6, key="tune_trials")
+    tune_col, choose_col = st.columns(2)
+    optuna_button = tune_col.button("Research parameters", width="content", disabled=not bool(prepared))
+    choose_button = choose_col.button("Suggest K (elbow)", width="content", disabled=not bool(prepared))
+    if optuna_button:
+        try:
+            import optuna
+            direction = "minimize" if tune_metric == "davies_bouldin" else "maximize"
+            study = optuna.create_study(direction=direction, sampler=optuna.samplers.TPESampler(seed=int(seed)), pruner=optuna.pruners.MedianPruner())
+            def objective(trial):
+                trial_k = trial.suggest_int("k", 2, min(15, len(dataset.coords) - 1))
+                trial_neighbors = trial.suggest_int("neighbors", 3, min(20, len(dataset.coords) - 1))
+                trial_dimensions = trial.suggest_int("dimensions", 8, min(100, int(dimensions) * 2))
+                trial_temperature = trial.suggest_float("temperature", 1.0, 30.0, log=True)
+                trial_result = run(dataset, k=trial_k, selection=strategy, dimensions=trial_dimensions, neighbors=trial_neighbors,
+                                   max_iter=min(int(iterations), 10), tolerance=float(tolerance), temperature=trial_temperature,
+                                   seed=int(seed), normalization=normalization, patch_radius=int(radius), max_features=int(max_features),
+                                   graph_type=graph_type, graph_radius=float(graph_radius) if graph_type == "radius" and graph_radius else None)
+                value = trial_result.report["metrics"].get(tune_metric)
+                if value is None or not np.isfinite(value):
+                    raise optuna.TrialPruned()
+                return float(value)
+            with st.spinner(f"Running {tune_trials} TPE trials for {tune_metric}…"):
+                study.optimize(objective, n_trials=int(tune_trials), show_progress_bar=False)
+            st.session_state.optuna_result = {"metric": tune_metric, "value": study.best_value, "params": study.best_params}
+        except (ImportError, ValueError, OSError, RuntimeError, KeyError) as exc:
+            st.error(str(exc))
+    if "optuna_result" in st.session_state:
+        research = st.session_state.optuna_result
+        st.success(f"Best {research['metric']}: {research['value']:.4f}")
+        st.json(research["params"])
+    if choose_button:
+        try:
+            with st.spinner("Estimating a practical K range from the prepared RNA view…"):
+                x = molecular_view(dataset.expression, int(dimensions), max_features=int(max_features), seed=int(seed), normalization=normalization)
+                ks = list(range(2, min(12, len(x) - 1) + 1))
+                inertias = [KMeans(k0, n_init=5, random_state=int(seed)).fit(x).inertia_ for k0 in ks]
+                st.session_state.k_suggestion = (ks, inertias)
+        except (ValueError, RuntimeError) as exc:
+            st.error(str(exc))
+    if "k_suggestion" in st.session_state:
+        ks, inertias = st.session_state.k_suggestion
+        fig, ax = plt.subplots(figsize=(7, 2.8), constrained_layout=True)
+        ax.plot(ks, inertias, marker="o", color="#0F766E")
+        ax.set(xlabel="K", ylabel="Within-cluster inertia", title="Elbow guide for K")
+        ax.grid(alpha=.2)
+        st.pyplot(fig, clear_figure=True)
+        st.caption("Choose the elbow as a starting point; biological validation and reference metrics remain important.")
+
+
 st.markdown('<div class="lab-kicker">Digital Histology Lab</div>', unsafe_allow_html=True)
 st.title("Explore spatial tissue domains")
 st.write("A clear view of how molecular activity and tissue location combine to reveal spatial zones.")
@@ -91,7 +165,7 @@ if mode == "Explore Benchmark Datasets":
     label, default_k, modalities = BENCHMARKS[alias]
     st.caption(modalities)
     try:
-        dataset = load_dataset(alias)
+        dataset = cached_benchmark(alias)
     except (OSError, ValueError, KeyError) as exc:
         st.error(f"Dataset unavailable: {exc}")
 else:
@@ -141,17 +215,27 @@ if dataset is not None:
     if prepare_button:
         try:
             with st.spinner("Filtering sparse features, reducing views, and constructing the graph…"):
-                prepared, descriptions, graph = build_views(dataset, "all", int(dimensions), int(neighbors), int(seed), normalization,
-                                                            int(radius), int(max_features), graph_type,
-                                                            float(graph_radius) if graph_type == "radius" and graph_radius else None)
+                graph_radius_value = float(graph_radius) if graph_type == "radius" and graph_radius else None
+                if mode == "Explore Benchmark Datasets":
+                    prepared, descriptions, graph = cached_preparation(alias, int(dimensions), int(max_features), int(neighbors),
+                                                                        graph_type, graph_radius_value, normalization, int(radius), int(seed))
+                else:
+                    prepared, descriptions, graph = build_views(dataset, "all", int(dimensions), int(neighbors), int(seed), normalization,
+                                                                int(radius), int(max_features), graph_type, graph_radius_value)
                 st.session_state.prepared = {"signature": prep_signature, "views": prepared, "descriptions": descriptions,
-                                             "graph_nnz": int(graph.nnz), "graph_type": graph_type}
+                                             "graph": graph, "graph_nnz": int(graph.nnz), "graph_type": graph_type}
         except (ValueError, OSError, RuntimeError, KeyError) as exc:
             st.error(str(exc))
     prepared = st.session_state.get("prepared")
     if prepared and prepared.get("signature") == prep_signature:
         available_views = list(prepared["views"])
         st.markdown('<div class="lab-card"><span class="lab-kicker">05 · Choose representations</span><br><span class="lab-muted">The raw data is prepared. Select the exact views that LMGEC should combine.</span></div>', unsafe_allow_html=True)
+        description_cols = st.columns(min(3, len(available_views)))
+        for i, name in enumerate(available_views):
+            view = prepared["views"][name]
+            description_cols[i % len(description_cols)].markdown(
+                f"<div class='lab-card'><strong>{name}</strong><br><span class='lab-muted'>{view.shape[0]:,} spots × {view.shape[1]} features</span><br><small>{prepared['descriptions'].get(name, 'Prepared representation')}</small></div>",
+                unsafe_allow_html=True)
         selected_views = st.multiselect("Representations to combine", available_views, default=available_views,
                                         help="Choose molecular, image, and propagated representations.", key="selected_views")
         strategy = ",".join(selected_views) if selected_views else "X1"
@@ -160,68 +244,21 @@ if dataset is not None:
     else:
         selected_views, strategy, signature, run_button = [], "X1", repr((prep_signature, k)), False
         st.info("Prepare the raw data first. The representation selector will appear when preparation is complete.")
-    st.markdown('<div class="lab-card"><span class="lab-kicker">Optional research tools</span><br><span class="lab-muted">Use these only when you want guidance before the main run.</span></div>', unsafe_allow_html=True)
-    tune_metric = st.selectbox("Optuna objective", ["silhouette", "spatial_neighbor_coherence", "calinski_harabasz", "davies_bouldin"], key="tune_metric")
-    tune_trials = st.slider("Optuna trials", 3, 20, 6, key="tune_trials")
-    tune_col, choose_col = st.columns(2)
-    optuna_button = tune_col.button("Research parameters", width="content", disabled=not bool(prepared))
-    choose_button = choose_col.button("Suggest K (elbow)", width="content", disabled=not bool(prepared))
-    if optuna_button:
-        try:
-            import optuna
-            direction = "minimize" if tune_metric == "davies_bouldin" else "maximize"
-            study = optuna.create_study(direction=direction, sampler=optuna.samplers.TPESampler(seed=int(seed)),
-                                        pruner=optuna.pruners.MedianPruner())
-            def objective(trial):
-                trial_k = trial.suggest_int("k", 2, min(15, len(dataset.coords) - 1))
-                trial_neighbors = trial.suggest_int("neighbors", 3, min(20, len(dataset.coords) - 1))
-                trial_dimensions = trial.suggest_int("dimensions", 8, min(100, int(dimensions) * 2))
-                trial_temperature = trial.suggest_float("temperature", 1.0, 30.0, log=True)
-                trial_result = run(dataset, k=trial_k, selection=strategy, dimensions=trial_dimensions,
-                                   neighbors=trial_neighbors, max_iter=min(int(iterations), 10), tolerance=float(tolerance),
-                                   temperature=trial_temperature, seed=int(seed), normalization=normalization,
-                                   patch_radius=int(radius), max_features=int(max_features), graph_type=graph_type,
-                                   graph_radius=float(graph_radius) if graph_type == "radius" and graph_radius else None)
-                value = trial_result.report["metrics"].get(tune_metric)
-                if value is None or not np.isfinite(value):
-                    raise optuna.TrialPruned()
-                return float(value)
-            with st.spinner(f"Running {tune_trials} TPE trials for {tune_metric}…"):
-                study.optimize(objective, n_trials=int(tune_trials), show_progress_bar=False)
-            st.session_state.optuna_result = {"metric": tune_metric, "value": study.best_value, "params": study.best_params}
-        except (ImportError, ValueError, OSError, RuntimeError, KeyError) as exc:
-            st.error(str(exc))
-    if "optuna_result" in st.session_state:
-        research = st.session_state.optuna_result
-        st.success(f"Best {research['metric']}: {research['value']:.4f}")
-        st.json(research["params"])
-    if choose_button:
-        try:
-            with st.spinner("Estimating a practical K range from the preprocessed RNA view…"):
-                x = molecular_view(dataset.expression, int(dimensions), max_features=int(max_features), seed=int(seed), normalization=normalization)
-                ks = list(range(2, min(12, len(x) - 1) + 1)); inertias = [KMeans(k0, n_init=5, random_state=int(seed)).fit(x).inertia_ for k0 in ks]
-                st.session_state.k_suggestion = (ks, inertias)
-        except (ValueError, RuntimeError) as exc:
-            st.error(str(exc))
-    if "k_suggestion" in st.session_state:
-        ks, inertias = st.session_state.k_suggestion
-        fig, ax = plt.subplots(figsize=(7, 2.8), constrained_layout=True); ax.plot(ks, inertias, marker="o", color="#0F766E"); ax.set(xlabel="K", ylabel="Within-cluster inertia", title="Elbow guide for K"); ax.grid(alpha=.2)
-        st.pyplot(fig, clear_figure=True)
-        st.caption("Choose the elbow as a starting point; biological validation and reference metrics remain important.")
     if run_button:
         try:
             with st.spinner("Constructing views and finding spatial domains…"):
-                prepared, descriptions, graph = build_views(dataset, strategy, int(dimensions), int(neighbors), int(seed), normalization,
-                                                            int(radius), int(max_features), graph_type,
-                                                            float(graph_radius) if graph_type == "radius" and graph_radius else None)
+                selected_stack = {name: prepared["views"][name] for name in selected_views}
+                selected_descriptions = {name: prepared["descriptions"].get(name, "Prepared representation") for name in selected_views}
                 result = run(dataset, k=int(k), selection=strategy, dimensions=int(dimensions), neighbors=int(neighbors),
                              max_iter=int(iterations), tolerance=float(tolerance), temperature=temperature, seed=int(seed),
                              normalization=normalization, patch_radius=int(radius), max_features=int(max_features),
-                             graph_type=graph_type, graph_radius=float(graph_radius) if graph_type == "radius" and graph_radius else None)
+                             graph_type=graph_type, graph_radius=float(graph_radius) if graph_type == "radius" and graph_radius else None,
+                             prepared_views=selected_stack, prepared_descriptions=selected_descriptions,
+                             prepared_graph=prepared["graph"])
                 mat = BytesIO(); write_mat(mat, result, dataset)
                 csv = "spot_id,cluster\n" + "\n".join(f"{spot},{label}" for spot, label in zip(dataset.spot_ids, result.result.labels))
                 st.session_state.analysis = {"signature": signature, "result": result, "dataset": dataset, "mat": mat.getvalue(), "csv": csv,
-                                             "views": prepared, "descriptions": descriptions, "graph_nnz": int(graph.nnz)}
+                                             "views": selected_stack, "descriptions": selected_descriptions, "graph_nnz": int(prepared["graph"].nnz)}
         except (ValueError, OSError, RuntimeError, KeyError) as exc:
             st.error(str(exc))
     analysis = st.session_state.get("analysis")
@@ -240,6 +277,10 @@ if dataset is not None:
         b.metric("Discovered domains", int(report["k"]))
         c.metric("Spatial coherence", f"{report['metrics'].get('spatial_neighbor_coherence', 0):.4f}")
         d.metric("Reference alignment", f"NMI {report['metrics'].get('nmi', 0):.4f}" if report.get("reference_labels_available") else "Not available")
+        st.markdown('<div class="lab-card"><span class="lab-kicker">View contribution</span><br><span class="lab-muted">α weights learned by LMGEC for the selected representations.</span></div>', unsafe_allow_html=True)
+        alpha_cols = st.columns(min(4, max(1, len(report.get("weights", {})))))
+        for i, (name, weight) in enumerate(report.get("weights", {}).items()):
+            alpha_cols[i % len(alpha_cols)].metric(f"α · {name}", f"{float(weight):.4f}", f"{float(weight) * 100:.1f}%")
         tab1, tab2, tab3 = st.tabs(["Cluster Breakdown", "Cross-Reference Pipeline", "Download Results"])
         with tab1:
             labels, counts = np.unique(result.result.labels, return_counts=True)
@@ -259,3 +300,6 @@ if dataset is not None:
             st.download_button("Download metrics (.json)", json.dumps(report, indent=2), "metrics.json", "application/json")
     elif analysis:
         st.info("Settings changed. Run Spatial Clustering again to update the result.")
+    if prepared and prepared.get("signature") == prep_signature:
+        research_tools(dataset, prepared, dimensions, max_features, neighbors, graph_type, graph_radius,
+                       normalization, radius, seed, iterations, tolerance, strategy)

@@ -56,7 +56,8 @@ class Run:
 def run(dataset, k=5, selection="molecular", dimensions=32, neighbors=6,
         temperature=10.0, max_iter=30, tolerance=1e-6, seed=0,
         precomputed_views=None, precomputed_embedding=None, normalization="auto", patch_radius=32,
-        max_features=2000, graph_type="knn", graph_radius=None):
+        max_features=2000, graph_type="knn", graph_radius=None,
+        prepared_views=None, prepared_descriptions=None, prepared_graph=None):
     started = time.perf_counter()
     dataset.validate()
     if not 2 <= k < len(dataset.coords):
@@ -64,7 +65,7 @@ def run(dataset, k=5, selection="molecular", dimensions=32, neighbors=6,
     if precomputed_views is not None and precomputed_embedding is not None:
         raise ValueError("Choose precomputed views or a precomputed embedding, not both.")
     torch.set_num_threads(2)
-    graph = spatial_graph(dataset.coords, neighbors, graph_type=graph_type, radius=graph_radius)
+    graph = prepared_graph if prepared_graph is not None else spatial_graph(dataset.coords, neighbors, graph_type=graph_type, radius=graph_radius)
     provenance = None
     if precomputed_embedding is not None:
         payload, provenance = read_artifact(precomputed_embedding, dataset)
@@ -95,6 +96,18 @@ def run(dataset, k=5, selection="molecular", dimensions=32, neighbors=6,
             if any(value.shape[0] != len(dataset.coords) for value in views.values()):
                 raise ValueError("Precomputed view rows must match the dataset.")
             descriptions = {name: provenance["view_descriptions"][name] for name in names}
+        elif prepared_views is not None:
+            requested = [name.strip() for name in selection.split(",")] if selection not in {"all", "molecular", "raw", "propagated"} else list(prepared_views)
+            if selection == "raw":
+                requested = [name for name in prepared_views if name.startswith("X")]
+            elif selection == "propagated":
+                requested = [name for name in prepared_views if name.startswith("H")]
+            elif selection == "molecular":
+                requested = [name for name in prepared_views if name not in {"X2", "H2"}]
+            if not requested or any(name not in prepared_views for name in requested):
+                raise ValueError("Selected representations are not available in the prepared view stack.")
+            views = {name: prepared_views[name] for name in requested}
+            descriptions = {name: (prepared_descriptions or {}).get(name, "Prepared representation") for name in requested}
         else:
             views, descriptions, graph = build_views(dataset, selection, dimensions, neighbors, seed, normalization,
                                                      patch_radius, max_features, graph_type, graph_radius)
