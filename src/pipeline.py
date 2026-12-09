@@ -57,7 +57,7 @@ def run(dataset, k=5, selection="molecular", dimensions=32, neighbors=6,
         temperature=10.0, max_iter=30, tolerance=1e-6, seed=0,
         precomputed_views=None, precomputed_embedding=None, normalization="auto", patch_radius=32,
         max_features=2000, graph_type="knn", graph_radius=None,
-        prepared_views=None, prepared_descriptions=None, prepared_graph=None):
+        prepared_views=None, prepared_descriptions=None, prepared_graph=None, embedding_dim=None):
     started = time.perf_counter()
     dataset.validate()
     if not 2 <= k < len(dataset.coords):
@@ -111,7 +111,7 @@ def run(dataset, k=5, selection="molecular", dimensions=32, neighbors=6,
         else:
             views, descriptions, graph = build_views(dataset, selection, dimensions, neighbors, seed, normalization,
                                                      patch_radius, max_features, graph_type, graph_radius)
-        result = lmgec(list(views.values()), k, temperature=temperature, max_iter=max_iter, tolerance=tolerance, seed=seed)
+        result = lmgec(list(views.values()), k, m=embedding_dim, temperature=temperature, max_iter=max_iter, tolerance=tolerance, seed=seed)
         nature = "Weighted consensus of orthogonal linear projections of " + ", ".join(views) + "; learned by alternating LMGEC clustering updates. Coordinates define graph neighbors; they are not expression features."
     evaluated_metrics = evaluate(result.embedding, result.labels, graph, dataset.labels, seed)
     consistency_reports = {}
