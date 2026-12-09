@@ -57,6 +57,12 @@
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
   }
+  input:not([type='range']):not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+  }
 }
 
 .h-15 {
