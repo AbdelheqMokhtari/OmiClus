@@ -59,7 +59,7 @@ const Shell: React.FC = () => {
  <div className="flex items-center gap-3">
  <div className="h-8 w-8 rounded-lg border border-dashed border-line" aria-hidden="true" />
  <div className="text-sm font-semibold tracking-tight text-ink">
- TBD
+ Omiclust
  </div>
  </div>
 

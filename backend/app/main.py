@@ -1,4 +1,4 @@
-"""FastAPI application entrypoint for Spatial LMGEC."""
+"""FastAPI application entrypoint for Omiclust."""
 import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -6,8 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.app.api.routes import router
 
 app = FastAPI(
-    title="Spatial LMGEC · DASFAA 2027 Research API",
-    description="Multi-view and multimodal spatial clustering API wrapping the PyTorch LMGEC algorithm.",
+    title="Omiclust · DASFAA 2027 Research API",
+    description="Spatial multi-omics clustering with LMGEC as the solver.",
     version="1.0.0",
 )
 

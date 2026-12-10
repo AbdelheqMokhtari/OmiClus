@@ -1,4 +1,4 @@
-"""Digital Histology Lab Streamlit interface."""
+"""Omiclust Streamlit interface."""
 from io import BytesIO
 import json
 import matplotlib.pyplot as plt
@@ -13,7 +13,7 @@ from src.views import build_views, molecular_view
 from src.views import spatial_graph
 from sklearn.cluster import KMeans
 
-st.set_page_config(page_title="Digital Histology Lab", page_icon="🔬", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Omiclust", page_icon="🔬", layout="wide", initial_sidebar_state="collapsed")
 st.markdown("""
 <style>
 [data-testid="stSidebar"], [data-testid="collapsedControl"] {display:none}
@@ -156,7 +156,7 @@ def research_tools(dataset, prepared, dimensions, max_features, neighbors, graph
         st.caption("Choose the elbow as a starting point; biological validation and reference metrics remain important.")
 
 
-st.markdown('<div class="lab-kicker">Digital Histology Lab</div>', unsafe_allow_html=True)
+st.markdown('<div class="lab-kicker">Omiclust</div>', unsafe_allow_html=True)
 st.title("Explore spatial tissue domains")
 st.write("A clear view of how molecular activity and tissue location combine to reveal spatial zones.")
 mode = st.radio("Workspace", ["Explore Benchmark Datasets", "Upload your own"], format_func=lambda value: "Upload Your Own Tissue & Data" if value == "Upload your own" else value, horizontal=True, label_visibility="collapsed")
@@ -232,7 +232,7 @@ if dataset is not None:
     prepared = st.session_state.get("prepared")
     if prepared and prepared.get("signature") == prep_signature:
         available_views = list(prepared["views"])
-        st.markdown('<div class="lab-card"><span class="lab-kicker">05 · Choose representations</span><br><span class="lab-muted">The raw data is prepared. Select the exact views that LMGEC should combine.</span></div>', unsafe_allow_html=True)
+        st.markdown('<div class="lab-card"><span class="lab-kicker">05 · Choose representations</span><br><span class="lab-muted">The raw data is prepared. Select the views for Omiclust to combine.</span></div>', unsafe_allow_html=True)
         description_cols = st.columns(min(3, len(available_views)))
         for i, name in enumerate(available_views):
             view = prepared["views"][name]
@@ -280,7 +280,7 @@ if dataset is not None:
         b.metric("Discovered domains", int(report["k"]))
         c.metric("Spatial coherence", f"{report['metrics'].get('spatial_neighbor_coherence', 0):.4f}")
         d.metric("Reference alignment", f"NMI {report['metrics'].get('nmi', 0):.4f}" if report.get("reference_labels_available") else "Not available")
-        st.markdown('<div class="lab-card"><span class="lab-kicker">View contribution</span><br><span class="lab-muted">α weights learned by LMGEC for the selected representations.</span></div>', unsafe_allow_html=True)
+        st.markdown('<div class="lab-card"><span class="lab-kicker">View contribution</span><br><span class="lab-muted">Omiclust reports α weights for the selected representations.</span></div>', unsafe_allow_html=True)
         alpha_cols = st.columns(min(4, max(1, len(report.get("weights", {})))))
         for i, (name, weight) in enumerate(report.get("weights", {}).items()):
             alpha_cols[i % len(alpha_cols)].metric(f"α · {name}", f"{float(weight):.4f}", f"{float(weight) * 100:.1f}%")

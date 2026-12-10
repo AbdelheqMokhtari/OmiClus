@@ -1,5 +1,5 @@
-project = "Spatial LMGEC"
-author = "Spatial LMGEC contributors"
+project = "Omiclust"
+author = "Omiclust contributors"
 extensions = []
 master_doc = "index"
 html_theme = "alabaster"

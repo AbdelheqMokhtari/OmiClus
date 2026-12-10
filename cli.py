@@ -1,4 +1,4 @@
-"""Command line entry point for spatial LMGEC."""
+"""Command line entry point for Omiclust."""
 import argparse
 import json
 import sys
@@ -109,7 +109,7 @@ def _save_cli_result(result, dataset, base_dir, timestamp, plots=True):
 
 
 def parser():
-    p = argparse.ArgumentParser(description="Spatial multi-omics clustering with PyTorch LMGEC")
+    p = argparse.ArgumentParser(description="Omiclust for spatial multi-omics clustering")
     p.add_argument("--dataset", default="hln", help="hln, mouse, sim, stereo, spots, folder name, or all")
     p.add_argument("--data-dir", type=Path, default=REFERENCE_DATA_ROOT)
     p.add_argument("--k", "--K", "-K", type=int, help="Number of clusters (HLN defaults to 10; override explicitly when needed)")
@@ -177,7 +177,7 @@ def main(argv=None):
                     display_folder = folder
                 print("saved:", display_folder)
     except (ValueError, KeyError, OSError, RuntimeError) as exc:
-        print(f"LMGEC: {exc}", file=sys.stderr)
+        print(f"{p.prog}: {exc}", file=sys.stderr)
         return 2
     return 0
 

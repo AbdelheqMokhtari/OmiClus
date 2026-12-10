@@ -3,14 +3,15 @@ from functools import lru_cache
 from io import BytesIO
 import json
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
 import numpy as np
 from PIL import Image
 from scipy import sparse
-from scipy.io import loadmat
+from scipy.io import loadmat, whosmat
 
-from src.data import DEFAULT_DATA_ROOT, Dataset, load_dataset, load_matrix
+from src.data import DEFAULT_DATA_ROOT, EXTRA_OMICS_KEYS, Dataset, find_tissue_image, load_dataset, load_matrix
 from src.labels import reference_mask, reference_summary
 from backend.app.schemas.models import (
     DatasetDetail,
@@ -71,6 +72,7 @@ DATASET_CATALOG: dict[str, dict[str, Any]] = {
 _CUSTOM_DATASETS: dict[str, Dataset] = {}
 _CUSTOM_META: dict[str, dict[str, Any]] = {}
 _CUSTOM_IMAGE_BYTES: dict[str, bytes] = {}
+_BENCHMARK_LOAD_LOCKS = {dataset_id: Lock() for dataset_id in DATASET_CATALOG}
 
 
 def register_custom_dataset(
@@ -124,7 +126,9 @@ def get_dataset(dataset_id: str) -> Dataset:
         return _CUSTOM_DATASETS[dataset_id]
     if dataset_id not in DATASET_CATALOG:
         raise KeyError(f"Unknown dataset {dataset_id!r}")
-    return _load_benchmark(dataset_id)
+    # Detail and sample requests arrive together when opening the explorer.
+    with _BENCHMARK_LOAD_LOCKS[dataset_id]:
+        return _load_benchmark(dataset_id)
 
 
 @lru_cache(maxsize=8)
@@ -143,33 +147,46 @@ def _load_feature_names(dataset_id: str) -> dict[str, list[str]]:
     names: dict[str, list[str]] = {}
     if not mol_path.exists():
         return names
-    mat = loadmat(mol_path)
-    for key, candidate_keys in (
+    feature_fields = (
         ("gene_expression", ("gene_names", "genes", "var_names", "rna_names")),
         ("adt", ("adt_names", "protein_names", "antibody_names")),
         ("atac", ("atac_names", "peak_names", "peaks")),
-    ):
-        if key not in mat:
-            continue
-        for ckey in candidate_keys:
-            if ckey in mat:
-                arr = np.asarray(mat[ckey]).reshape(-1)
+    )
+    variables = {name for name, _, _ in whosmat(mol_path)}
+    fields = {
+        key: next((candidate for candidate in candidates if candidate in variables), None)
+        for key, candidates in feature_fields
+        if key in variables
+    }
+    selected = [field for field in fields.values() if field is not None]
+    if selected:
+        mat = loadmat(mol_path, variable_names=selected)
+        for key, field in fields.items():
+            if field is not None:
+                arr = np.asarray(mat[field]).reshape(-1)
                 names[key] = [str(np.asarray(x).reshape(-1)[0]) for x in arr]
-                break
     return names
 
 
-def _build_modalities(dataset_id: str, ds: Dataset, info: dict[str, Any]) -> list[ModalityInfo]:
+def _image_dimensions(image) -> tuple[int, int] | None:
+    if image is None:
+        return None
+    with Image.open(image) as img:
+        return img.size
+
+
+def _build_modalities(rna_shape, extra_shapes, image_dimensions, info: dict[str, Any]) -> list[ModalityInfo]:
+    n_spots, n_genes = rna_shape
     modalities = [
         ModalityInfo(
             key="rna",
             label="Gene Expression (RNA)",
             kind="rna",
-            shape=list(ds.expression.shape),
-            description=f"{ds.expression.shape[0]:,} spots × {ds.expression.shape[1]:,} genes",
+            shape=list(rna_shape),
+            description=f"{n_spots:,} spots × {n_genes:,} genes",
         )
     ]
-    for extra_key, mat in ds.extras.items():
+    for extra_key, shape in extra_shapes.items():
         kind = "adt" if extra_key in {"adt", "protein"} else "atac"
         label = "Surface Protein (ADT)" if kind == "adt" else "Chromatin Accessibility (ATAC)"
         modalities.append(
@@ -177,15 +194,12 @@ def _build_modalities(dataset_id: str, ds: Dataset, info: dict[str, Any]) -> lis
                 key=extra_key,
                 label=label,
                 kind=kind,
-                shape=list(mat.shape),
-                description=f"{mat.shape[0]:,} spots × {mat.shape[1]:,} features",
+                shape=list(shape),
+                description=f"{shape[0]:,} spots × {shape[1]:,} features",
             )
         )
-    if ds.image is not None:
-        if hasattr(ds.image, "seek"):
-            ds.image.seek(0)
-        with Image.open(ds.image) as img:
-            w, h = img.size
+    if image_dimensions is not None:
+        w, h = image_dimensions
         modalities.append(
             ModalityInfo(
                 key="image",
@@ -200,45 +214,69 @@ def _build_modalities(dataset_id: str, ds: Dataset, info: dict[str, Any]) -> lis
             key="spatial",
             label="Spatial Coordinates",
             kind="spatial",
-            shape=list(ds.coords.shape),
-            description=f"{ds.coords.shape[0]:,} × 2 (x, y) spot coordinates",
+            shape=[n_spots, 2],
+            description=f"{n_spots:,} × 2 (x, y) spot coordinates",
         )
     )
     return modalities
 
 
-def _build_summary(
-    dataset_id: str, ds: Dataset, meta: dict[str, Any], info: dict[str, Any]
+def _make_summary(
+    dataset_id, meta, info, rna_shape, extra_shapes, image_dimensions, has_reference, n_classes
 ) -> DatasetSummary:
-    ref = reference_summary(ds)
     return DatasetSummary(
         id=dataset_id,
         title=meta["title"],
         tissue=meta["tissue"],
         technology=meta["technology"],
         description=meta["description"],
-        n_spots=len(ds.coords),
-        n_rna_features=ds.expression.shape[1],
-        extra_omics=list(ds.extras.keys()),
-        has_image=ds.image is not None,
-        image_kind=info.get("image", {}).get("kind") if ds.image is not None else None,
-        has_reference_labels=bool(ref["external_metrics_available"]),
-        n_reference_classes=int(ref["n_reference_classes"]),
+        n_spots=rna_shape[0],
+        n_rna_features=rna_shape[1],
+        extra_omics=list(extra_shapes),
+        has_image=image_dimensions is not None,
+        image_kind=info.get("image", {}).get("kind") if image_dimensions is not None else None,
+        has_reference_labels=has_reference,
+        n_reference_classes=n_classes,
         default_k=meta["default_k"],
-        modalities=_build_modalities(dataset_id, ds, info),
+        modalities=_build_modalities(rna_shape, extra_shapes, image_dimensions, info),
         paper_reference=meta.get("paper_reference"),
+    )
+
+
+def _build_summary(dataset_id, ds, meta, info) -> DatasetSummary:
+    ref = reference_summary(ds)
+    return _make_summary(
+        dataset_id, meta, info, ds.expression.shape, {key: mat.shape for key, mat in ds.extras.items()},
+        _image_dimensions(ds.image), bool(ref["external_metrics_available"]), int(ref["n_reference_classes"]),
+    )
+
+
+@lru_cache(maxsize=len(DATASET_CATALOG))
+def _benchmark_summary(dataset_id: str) -> DatasetSummary:
+    folder = Path(DEFAULT_DATA_ROOT) / dataset_id
+    meta = DATASET_CATALOG[dataset_id]
+    info = _load_dataset_info_json(dataset_id)
+    labels = info.get("labels", {})
+    if "available" not in labels or "n_classes" not in labels:
+        return _build_summary(dataset_id, get_dataset(dataset_id), meta, info)
+
+    # MAT headers contain shapes without allocating or decoding the matrices.
+    shapes = {name: shape for name, shape, _ in whosmat(folder / "modality_1_gene_expression/gene_expression.mat")}
+    extras = {key: shapes[key] for key in EXTRA_OMICS_KEYS if key in shapes}
+    n_classes = int(labels["n_classes"])
+    return _make_summary(
+        dataset_id, meta, info, shapes["gene_expression"], extras, _image_dimensions(find_tissue_image(folder)),
+        bool(labels["available"] and n_classes >= 2), n_classes,
     )
 
 
 def list_datasets() -> list[DatasetSummary]:
     summaries: list[DatasetSummary] = []
-    for dataset_id, meta in DATASET_CATALOG.items():
+    for dataset_id in DATASET_CATALOG:
         folder = Path(DEFAULT_DATA_ROOT) / dataset_id
         if not folder.exists():
             continue
-        ds = get_dataset(dataset_id)
-        info = _load_dataset_info_json(dataset_id)
-        summaries.append(_build_summary(dataset_id, ds, meta, info))
+        summaries.append(_benchmark_summary(dataset_id))
     for custom_id, ds in _CUSTOM_DATASETS.items():
         summaries.append(_build_summary(custom_id, ds, _CUSTOM_META[custom_id], {}))
     return summaries
@@ -259,16 +297,22 @@ def format_display_reference_labels(labels: np.ndarray | None) -> list[str | Non
 
 
 def get_dataset_detail(dataset_id: str) -> DatasetDetail:
+    if dataset_id in _CUSTOM_DATASETS:
+        return _build_dataset_detail(dataset_id)
+    return _benchmark_detail(dataset_id)
+
+
+@lru_cache(maxsize=len(DATASET_CATALOG))
+def _benchmark_detail(dataset_id: str) -> DatasetDetail:
+    return _build_dataset_detail(dataset_id)
+
+
+def _build_dataset_detail(dataset_id: str) -> DatasetDetail:
     ds = get_dataset(dataset_id)
     meta = _CUSTOM_META.get(dataset_id) or DATASET_CATALOG[dataset_id]
     info = {} if dataset_id in _CUSTOM_META else _load_dataset_info_json(dataset_id)
     ref = reference_summary(ds)
-    img_dims = None
-    if ds.image is not None:
-        if hasattr(ds.image, "seek"):
-            ds.image.seek(0)
-        with Image.open(ds.image) as img:
-            img_dims = [img.width, img.height]
+    img_dims = _image_dimensions(ds.image)
 
     n = len(ds.coords)
     has_ref = bool(ref["external_metrics_available"]) and ds.labels is not None
@@ -334,7 +378,7 @@ def get_dataset_detail(dataset_id: str) -> DatasetDetail:
         has_reference_labels=bool(ref["external_metrics_available"]),
         n_reference_classes=int(ref["n_reference_classes"]),
         default_k=meta["default_k"],
-        modalities=_build_modalities(dataset_id, ds, info),
+        modalities=_build_modalities(ds.expression.shape, {key: mat.shape for key, mat in ds.extras.items()}, img_dims, info),
         paper_reference=meta.get("paper_reference"),
         reference_annotation=ref,
         checks=info.get("checks", {}),
@@ -463,14 +507,21 @@ def get_sample_detail(dataset_id: str, sample_id: str) -> SampleDetail:
 def get_dataset_image_bytes(dataset_id: str, variant: str = "lowres") -> bytes:
     if dataset_id in _CUSTOM_IMAGE_BYTES:
         return _CUSTOM_IMAGE_BYTES[dataset_id]
-    ds = get_dataset(dataset_id)
+    if dataset_id not in DATASET_CATALOG and dataset_id not in _CUSTOM_DATASETS:
+        raise KeyError(f"Unknown dataset {dataset_id!r}")
     folder = Path(DEFAULT_DATA_ROOT) / dataset_id
     if variant == "overview" and (folder / "overview.png").exists():
         return (folder / "overview.png").read_bytes()
     if variant == "lowres" and (folder / "modality_2_images/lowres.png").exists():
         return (folder / "modality_2_images/lowres.png").read_bytes()
-    if ds.image is not None and Path(ds.image).exists():
-        return Path(ds.image).read_bytes()
+    image = find_tissue_image(folder)
+    if image is not None:
+        return image.read_bytes()
+    if not folder.is_dir():
+        # Older bundles can resolve to a legacy folder in the dataset loader.
+        image = get_dataset(dataset_id).image
+        if isinstance(image, Path) and image.is_file():
+            return image.read_bytes()
     raise FileNotFoundError(f"No image available for dataset {dataset_id!r}")
 
 

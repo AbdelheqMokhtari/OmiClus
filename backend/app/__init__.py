@@ -1,1 +1,1 @@
-"""FastAPI backend package for Spatial LMGEC."""
+"""FastAPI backend package for Omiclust."""

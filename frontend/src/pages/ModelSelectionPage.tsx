@@ -322,7 +322,7 @@ export const ModelSelectionPage: React.FC = () => {
  <span>Model Selection · K-Finding &amp; Optuna Search</span>
  </div>
  <h1 className="mt-1 text-xl font-bold text-ink">
- Choose K &amp; Optimize LMGEC Hyperparameters
+ Choose K &amp; Optimize Omiclust Hyperparameters
  </h1>
  </div>
 
@@ -513,7 +513,7 @@ export const ModelSelectionPage: React.FC = () => {
  <div className="flex flex-wrap items-start justify-between gap-4">
  <div>
  <h2 className="text-base font-semibold text-ink">
- 2. Optuna LMGEC Hyperparameter Search
+ 2. Optuna Hyperparameter Search
  </h2>
  <p className="text-xs text-muted">
  Optimize Temperature, Embedding Dim (p), and Max Iterations with Fixed K or Flexible K range.
@@ -651,7 +651,7 @@ export const ModelSelectionPage: React.FC = () => {
  <div className="space-y-2.5">
  <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-secondary">
  <Award className="h-4 w-4" />
- <span>Best LMGEC Configuration</span>
+ <span>Best Omiclust Configuration</span>
  </div>
  <div className="text-lg font-bold text-ink">
  {optunaResult.metric}: {optunaResult.best_value.toFixed(4)}

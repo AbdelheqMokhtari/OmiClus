@@ -276,7 +276,7 @@ export const ClusterAnalysisPage: React.FC = () => {
  },
  ];
  const layout: Partial<Layout> = {
- title: { text: "LMGEC Objective Loss Convergence", font: { size: 13, color: ct.text } },
+ title: { text: "Omiclust Objective Loss Convergence", font: { size: 13, color: ct.text } },
  margin: { t: 38, r: 16, b: 40, l: 56 },
  paper_bgcolor: "transparent",
  plot_bgcolor: "transparent",

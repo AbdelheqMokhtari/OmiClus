@@ -32,6 +32,24 @@ def test_health_and_datasets():
     assert {"hln", "mouse_brain", "spots_spleen", "stereo_cite_seq_thymus", "simulation"}.issubset(ids)
 
 
+def test_benchmark_catalog_uses_mat_headers(monkeypatch):
+    from backend.app.services import dataset_service
+
+    def unexpected_load(dataset_id):
+        raise AssertionError(f"Catalog loaded raw data for {dataset_id}")
+
+    dataset_service._benchmark_summary.cache_clear()
+    monkeypatch.setattr(dataset_service, "get_dataset", unexpected_load)
+    try:
+        response = client.get("/api/datasets")
+        mouse = next(item for item in response.json() if item["id"] == "mouse_brain")
+        assert mouse["n_spots"] == 9196
+        assert mouse["n_reference_classes"] == 14
+        assert any(mod["shape"] == [9196, 121068] for mod in mouse["modalities"])
+    finally:
+        dataset_service._benchmark_summary.cache_clear()
+
+
 def test_dataset_detail_and_samples():
     detail = client.get("/api/datasets/simulation")
     assert detail.status_code == 200

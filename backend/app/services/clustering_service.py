@@ -1,6 +1,7 @@
 """Clustering orchestration, view caching, 2D projection, and research tools."""
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from functools import lru_cache
 from io import BytesIO
 import json
 from pathlib import Path
@@ -166,6 +167,20 @@ def _extract_vision_features(
                 patches.append(transform(tissue.crop((xi - radius, yi - radius, xi + radius, yi + radius))))
             embeddings.append(model(torch.stack(patches)).numpy())
     return np.concatenate(embeddings)
+
+
+def _encode_tissue_view(ds, radius: int, backbone: str) -> np.ndarray:
+    coords = ds.image_coords if ds.image_coords is not None else ds.coords
+    scale = 1.0 if ds.image_coords is not None else ds.image_scale
+    return _extract_vision_features(ds.image, coords, scale, radius, backbone=backbone)
+
+
+@lru_cache(maxsize=2)
+def _benchmark_vision_features(
+    dataset_id: str, radius: int, backbone: str, image_version: tuple[int, int]
+) -> np.ndarray:
+    """Reuse patch encodings across PCA and graph settings. The file version is part of the key."""
+    return _encode_tissue_view(get_dataset(dataset_id), radius, backbone)
 
 
 def _relabel_hungarian(
@@ -361,11 +376,13 @@ def create_custom_view_sync(dataset_id: str, req: CustomViewCreateRequest) -> di
     elif req.source == "image":
         if ds.image is None:
             raise ValueError(f"Dataset {dataset_id!r} does not have a tissue image.")
-        image_coords = ds.image_coords if ds.image_coords is not None else ds.coords
-        image_scale = 1.0 if ds.image_coords is not None else ds.image_scale
-        features = _extract_vision_features(
-            ds.image, image_coords, image_scale, req.patch_radius, backbone=req.backbone
-        )
+        if dataset_id in DATASET_CATALOG and isinstance(ds.image, Path):
+            stat = ds.image.stat()
+            features = _benchmark_vision_features(
+                dataset_id, req.patch_radius, req.backbone, (stat.st_mtime_ns, stat.st_size)
+            )
+        else:
+            features = _encode_tissue_view(ds, req.patch_radius, req.backbone)
         if req.reduce_pca:
             mat = molecular_view(features, dimensions=req.dimensions, seed=req.seed, normalization="none")
             desc = f"{req.backbone.upper()} patches (r={req.patch_radius}px, {mat.shape[1]}D PCA)"

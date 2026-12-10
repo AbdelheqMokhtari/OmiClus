@@ -1,4 +1,4 @@
-"""Export real precomputed LMGEC runs, dataset metadata, and tissue previews for Static Demo Mode."""
+"""Export precomputed Omiclust runs, dataset metadata, and tissue previews."""
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -81,7 +81,7 @@ def export_all() -> None:
         if "H1" in available:
             configs.append(("Spatial RNA (H1)", ["H1"]))
         molecular_views = [v for v in available if v not in {"X2", "H2"}]
-        configs.append(("Multi-View LMGEC", molecular_views))
+        configs.append(("Multi-View Omiclust", molecular_views))
 
         k_val = int(DATASET_CATALOG[ds_id]["default_k"])
         for label_name, view_list in configs:

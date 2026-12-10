@@ -1,4 +1,4 @@
-"""FastAPI route definitions for Spatial LMGEC."""
+"""FastAPI route definitions for Omiclust."""
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 

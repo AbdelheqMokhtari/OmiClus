@@ -16,6 +16,18 @@ DATASETS = {
 }
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA_ROOT = ROOT / "data_reference" if (ROOT / "data_reference").exists() else ROOT / "data"
+EXTRA_OMICS_KEYS = ("adt", "atac", "protein")
+
+
+def find_tissue_image(folder):
+    """Find a supported tissue image, excluding overview and reference maps."""
+    if folder.name == "hln_spatialglue":
+        return None
+    for filename in ("hires.png", "tissue_hires_image.png", "lowres.png", "tissue_lowres_image.png"):
+        candidate = folder / "modality_2_images" / filename
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 def strings(value):
@@ -131,20 +143,11 @@ def load_dataset(alias, data_dir=None):
                 common = [i for i, spot in enumerate(target_ids) if spot in lookup]
                 if not np.allclose(coords[common], [lookup[target_ids[i]] for i in common], atol=1e-8, rtol=0):
                     raise ValueError("Reference coordinates do not match this sample.")
-    extras = {key: molecular[key] for key in ("adt", "atac", "protein") if key in molecular}
-    image, scale, image_coords = None, 1.0, None
-    # Explicit histology allowlist: never use overview or ground-truth maps as input.
-    # The SpatialGlue HLN export has no barcode-matched histology image. The
-    # similarly named 10x image kept in data_reference is external and must
-    # never silently become an input modality for this benchmark.
-    image_filenames = () if name == "hln_spatialglue" else ("hires.png", "tissue_hires_image.png", "lowres.png", "tissue_lowres_image.png")
-    for filename in image_filenames:
-        candidate = folder / "modality_2_images" / filename
-        if candidate.exists():
-            image = candidate
-            key = "tissue_lowres_scalef" if "lowres" in filename else "tissue_hires_scalef"
-            scale = float(np.asarray(spatial.get(key, [[1.0]])).item())
-            break
+    extras = {key: molecular[key] for key in EXTRA_OMICS_KEYS if key in molecular}
+    image, scale, image_coords = find_tissue_image(folder), 1.0, None
+    if image is not None:
+        key = "tissue_lowres_scalef" if "lowres" in image.name else "tissue_hires_scalef"
+        scale = float(np.asarray(spatial.get(key, [[1.0]])).item())
     if image is not None and ("pixel_coords_hires" in spatial or "pixel_coords_fullres" in spatial):
         # Hires images must use the released hires coordinates when present;
         # using full-resolution centers against a hires PNG causes systematic
