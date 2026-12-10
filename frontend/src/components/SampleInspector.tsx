@@ -66,7 +66,6 @@ export const SampleInspector: React.FC<SampleInspectorProps> = React.memo(
  )}
  </div>
 
- {/* Reference Label vs Predicted Cluster distinction */}
  <div className="grid grid-cols-2 gap-2 text-xs">
  <div className="rounded-lg border border-line bg-subtle/60 p-2.5">
  <div className="flex items-center gap-1 text-[11px] font-medium text-muted">

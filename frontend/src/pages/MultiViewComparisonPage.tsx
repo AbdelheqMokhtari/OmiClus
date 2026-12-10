@@ -29,7 +29,6 @@ export const MultiViewComparisonPage: React.FC = () => {
  [experiments, selectedDatasetId]
  );
 
- // Auto-select up to 3 runs for side-by-side comparison
  useEffect(() => {
  if (!datasetExperiments.length) {
  setSelectedIds([]);
@@ -70,7 +69,7 @@ export const MultiViewComparisonPage: React.FC = () => {
  <span>Multi-View Comparison</span>
  </div>
  <h1 className="mt-1 text-xl font-bold text-ink">
- Single-View vs. Multimodal Omiclus Comparison
+ Single-View vs. Multimodal OmiClus Comparison
  </h1>
  <p className="mt-0.5 text-xs text-muted">
  Compare actual computed runs side-by-side across individual modalities, spatially propagated views, and fused multi-view representations.
@@ -108,7 +107,6 @@ export const MultiViewComparisonPage: React.FC = () => {
  </div>
  </div>
 
- {/* Run Selector Chips */}
  <div className="sci-card p-4">
  <div className="mb-2 text-xs font-semibold text-ink">
  Select up to 4 configurations to compare:
@@ -134,7 +132,6 @@ export const MultiViewComparisonPage: React.FC = () => {
  </div>
  </div>
 
- {/* Side-by-Side Maps */}
  {resultQueries.some((q) => q.isLoading) ? (
  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
  <LoadingSkeleton className="h-80" />
@@ -157,7 +154,6 @@ export const MultiViewComparisonPage: React.FC = () => {
  </div>
  )}
 
- {/* Metrics Comparison Table */}
  {results.length > 0 && (
  <div className="sci-card p-5">
  <h2 className="mb-3 text-sm font-semibold text-ink">

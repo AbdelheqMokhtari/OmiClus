@@ -47,7 +47,6 @@ function getInitialTheme(): "light" | "dark" {
     if (saved === "light" || saved === "dark") return saved;
     if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) return "dark";
   } catch {
-    // ignore storage errors
   }
   return "light";
 }
@@ -75,7 +74,6 @@ export const useAppStore = create<AppState>((set) => ({
       try {
         localStorage.setItem("theme", next);
       } catch {
-        // ignore storage errors
       }
       return { theme: next };
     }),

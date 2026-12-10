@@ -1,9 +1,3 @@
-/**
- * Refined mineral & editorial scientific cluster palette.
- * Base 6 colors: Teal, Lavender, Clay, Muted Blue, Moss Green, Warm Ochre,
- * extended with harmonized, visually distinct, colorblind-conscious shades
- * for both Light (Soft Mineral) and Dark (Deep Graphite) modes.
- */
 export const CLUSTER_PALETTE_LIGHT = [
   "#397E78", // Teal
   "#8D83AD", // Lavender

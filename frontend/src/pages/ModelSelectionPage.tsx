@@ -34,7 +34,6 @@ export const ModelSelectionPage: React.FC = () => {
  const availableViews = useMemo(() => (customViews ?? []).map((v) => v.name), [customViews]);
  const [selectedViews, setSelectedViews] = useState<string[]>([]);
 
- // K-Sweep (Elbow + Silhouette/Reference) state
  const [minK, setMinK] = useState(2);
  const [maxK, setMaxK] = useState(14);
  const [elbowLoading, setElbowLoading] = useState(false);
@@ -48,7 +47,6 @@ export const ModelSelectionPage: React.FC = () => {
  has_reference: boolean;
  } | null>(null);
 
- // Optuna (Fixed K or Flexible K) state
  const [searchK, setSearchK] = useState(false);
  const [fixedK, setFixedK] = useState(10);
  const [optMinK, setOptMinK] = useState(2);
@@ -138,7 +136,6 @@ export const ModelSelectionPage: React.FC = () => {
  }
  };
 
- // Peak recommendations from K-Sweep
  const kRecommendations = useMemo(() => {
  if (!elbowResult) return null;
  let bestSilIdx = -1;
@@ -161,7 +158,6 @@ export const ModelSelectionPage: React.FC = () => {
  };
  }, [elbowResult]);
 
- // Elbow Inertia Chart
  const elbowChart = useMemo(() => {
  if (!elbowResult) return null;
  const ct = getChartTheme(theme);
@@ -191,7 +187,6 @@ export const ModelSelectionPage: React.FC = () => {
  return { data, layout };
  }, [elbowResult, theme]);
 
- // Silhouette & Reference Metrics vs K Chart
  const qualityChart = useMemo(() => {
  if (!elbowResult) return null;
  const ct = getChartTheme(theme);
@@ -251,7 +246,6 @@ export const ModelSelectionPage: React.FC = () => {
  return { data, layout };
  }, [elbowResult, theme]);
 
- // Optuna Trials Chart (with running-best envelope)
  const optunaChart = useMemo(() => {
  if (!optunaResult?.trials?.length) return null;
  const ct = getChartTheme(theme);
@@ -313,7 +307,6 @@ export const ModelSelectionPage: React.FC = () => {
 
  return (
  <div className="mx-auto max-w-7xl space-y-6 p-6">
- {/* Header + Dataset & Views Context */}
  <div className="sci-card p-5">
  <div className="flex flex-wrap items-center justify-between gap-4">
  <div>
@@ -322,7 +315,7 @@ export const ModelSelectionPage: React.FC = () => {
  <span>Model Selection · K-Finding &amp; Optuna Search</span>
  </div>
  <h1 className="mt-1 text-xl font-bold text-ink">
- Choose K &amp; Optimize Omiclus Hyperparameters
+ Choose K &amp; Optimize OmiClus Hyperparameters
  </h1>
  </div>
 
@@ -339,7 +332,6 @@ export const ModelSelectionPage: React.FC = () => {
  </select>
  </div>
 
- {/* Active Views selector */}
  <div className="mt-4 border-t border-line pt-3 ">
  <div className="mb-2 flex items-center justify-between text-xs font-medium text-muted">
  <span>
@@ -386,7 +378,6 @@ export const ModelSelectionPage: React.FC = () => {
  </div>
  )}
 
- {/* SECTION 1: K-Finding (Elbow + Silhouette + Reference Metrics) */}
  <section className="space-y-4 sci-card p-5">
  <div className="flex flex-wrap items-center justify-between gap-4">
  <div>
@@ -508,7 +499,6 @@ export const ModelSelectionPage: React.FC = () => {
  )}
  </section>
 
- {/* SECTION 2: Optuna Search (Fixed K or Flexible K) */}
  <section className="space-y-4 sci-card p-5">
  <div className="flex flex-wrap items-start justify-between gap-4">
  <div>
@@ -546,7 +536,6 @@ export const ModelSelectionPage: React.FC = () => {
  </div>
  </div>
 
- {/* Optuna Controls Strip */}
  <div className="grid gap-4 rounded-xl border border-line bg-subtle/60 p-4 text-xs sm:grid-cols-2 lg:grid-cols-4 ">
  {!searchK ? (
  <div>
@@ -651,7 +640,7 @@ export const ModelSelectionPage: React.FC = () => {
  <div className="space-y-2.5">
  <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-secondary">
  <Award className="h-4 w-4" />
- <span>Best Omiclus Configuration</span>
+ <span>Best OmiClus Configuration</span>
  </div>
  <div className="text-lg font-bold text-ink">
  {optunaResult.metric}: {optunaResult.best_value.toFixed(4)}
@@ -694,7 +683,6 @@ export const ModelSelectionPage: React.FC = () => {
  </div>
  </div>
 
- {/* Trials Leaderboard */}
  {sortedTrials.length > 0 && (
  <div className="overflow-x-auto rounded-xl border border-line p-3 ">
  <div className="mb-2 text-xs font-semibold text-ink">

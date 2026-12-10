@@ -9,7 +9,6 @@ from sklearn.preprocessing import StandardScaler
 from PIL import Image
 from threadpoolctl import threadpool_limits
 
-
 def spatial_graph(coords, neighbors=6, graph_type="knn", radius=None, gaussian_sigma=None):
     n = len(coords)
     if neighbors < 1:
@@ -50,8 +49,6 @@ def spatial_graph(coords, neighbors=6, graph_type="knn", radius=None, gaussian_s
                         u, v = sorted((int(simplex[i]), int(simplex[j])))
                         edges.add((u, v))
             if graph_type == "gabriel":
-                # Gabriel edges are the Delaunay edges whose diameter disk is
-                # empty; this inexpensive test is adequate for spot layouts.
                 keep = []
                 for u, v in edges:
                     center = (coords[u] + coords[v]) / 2
@@ -68,7 +65,6 @@ def spatial_graph(coords, neighbors=6, graph_type="knn", radius=None, gaussian_s
     degree = np.asarray(a.sum(axis=1)).ravel()
     d = sparse.diags(1.0 / np.sqrt(degree))
     return (d @ a @ d).tocsr()
-
 
 @threadpool_limits.wrap(limits=2)
 def molecular_view(value, dimensions=32, max_features=2000, seed=0, normalization="auto"):
@@ -106,10 +102,8 @@ def molecular_view(value, dimensions=32, max_features=2000, seed=0, normalizatio
         z = TruncatedSVD(dimensions, random_state=seed).fit_transform(x)
     else:
         z = PCA(dimensions, svd_solver="randomized", random_state=seed).fit_transform(x)
-    # Equalize view energy, while retaining the geometry within each view.
     z -= z.mean(axis=0)
     return z / max(np.linalg.norm(z) / np.sqrt(len(z)), 1e-12)
-
 
 def adt_view(value, dimensions=32, seed=0):
     """CLR-normalize antibody counts before the shared PCA/SVD reduction."""
@@ -119,7 +113,6 @@ def adt_view(value, dimensions=32, seed=0):
     x = np.log1p(x)
     x -= x.mean(axis=1, keepdims=True)
     return molecular_view(x, dimensions=dimensions, seed=seed, normalization="none")
-
 
 def image_view(image, coords, scale=1.0, radius=32, batch_size=32):
     from torchvision.models import resnet18, ResNet18_Weights
@@ -149,7 +142,6 @@ def image_view(image, coords, scale=1.0, radius=32, batch_size=32):
                 patches.append(transform(tissue.crop((x - radius, y - radius, x + radius, y + radius))))
             embeddings.append(model(torch.stack(patches)).numpy())
     return np.concatenate(embeddings)
-
 
 def build_views(dataset, selection="molecular", dimensions=32, neighbors=6, seed=0, normalization="auto", patch_radius=32,
                 max_features=2000, graph_type="knn", graph_radius=None):

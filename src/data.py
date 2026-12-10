@@ -18,7 +18,6 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA_ROOT = ROOT / "data_reference" if (ROOT / "data_reference").exists() else ROOT / "data"
 EXTRA_OMICS_KEYS = ("adt", "atac", "protein")
 
-
 def find_tissue_image(folder):
     """Find a supported tissue image, excluding overview and reference maps."""
     if folder.name == "hln_spatialglue":
@@ -29,10 +28,8 @@ def find_tissue_image(folder):
             return candidate
     return None
 
-
 def strings(value):
     return np.array([str(np.asarray(x).reshape(-1)[0]) for x in np.asarray(value).reshape(-1)])
-
 
 def matrix(value, name):
     x = sparse.csr_matrix(value, dtype=np.float64) if sparse.issparse(value) else np.asarray(value, dtype=np.float64)
@@ -41,7 +38,6 @@ def matrix(value, name):
     if not np.isfinite(x.data if sparse.issparse(x) else x).all():
         raise ValueError(f"{name} contains NaN or infinite values.")
     return x
-
 
 @dataclass
 class Dataset:
@@ -82,15 +78,12 @@ class Dataset:
             raise ValueError("Image scale must be finite and positive.")
         return self
 
-
 def load_dataset(alias, data_dir=None):
     name = DATASETS.get(alias, alias)
     if name not in DATASETS.values():
         raise ValueError(f"Unknown dataset {alias!r}. Choose from {', '.join(DATASETS)}.")
     base = Path(data_dir or DEFAULT_DATA_ROOT)
     folder = base / name
-    # Keep compatibility with older temporary fixtures and explicitly named
-    # legacy folders while preferring the restored canonical data/ tree.
     legacy = {"hln": "hln_views", "mouse": "mouse_brain_anterior", "sim": "spatialglue_sim",
               "stereo": "stereo_cite_seq", "spots": "spots_spleen"}
     if not folder.exists() and alias in legacy:
@@ -149,20 +142,12 @@ def load_dataset(alias, data_dir=None):
         key = "tissue_lowres_scalef" if "lowres" in image.name else "tissue_hires_scalef"
         scale = float(np.asarray(spatial.get(key, [[1.0]])).item())
     if image is not None and ("pixel_coords_hires" in spatial or "pixel_coords_fullres" in spatial):
-        # Hires images must use the released hires coordinates when present;
-        # using full-resolution centers against a hires PNG causes systematic
-        # out-of-bounds patches (notably in SPOTS).
         coord_key = "pixel_coords_hires" if "pixel_coords_hires" in spatial else "pixel_coords_fullres"
         pixels = np.asarray(spatial[coord_key], dtype=float)
-        # Expression rows are the canonical order; spatial matrices may carry
-        # the same IDs in a different order.
         if len(pixels) == len(order):
             pixels = pixels[order]
         from PIL import Image
         width, height = Image.open(image).size
-        # Some GEO HLN exports store full-resolution (row, col) coordinates,
-        # while the supplied hires PNG is (width, height). Convert them once
-        # here so every renderer receives image-pixel coordinates.
         if coord_key == "pixel_coords_fullres" and (pixels[:, 0].max() > height * 1.5 or pixels[:, 1].max() > width * 1.5):
             image_coords = np.column_stack((pixels[:, 1] * width / 11520.0,
                                             pixels[:, 0] * height / 11360.0))
@@ -195,9 +180,6 @@ def load_dataset(alias, data_dir=None):
                 factor = float(json.loads(factors_path.read_text()).get("tissue_hires_scalef", 1.0))
             image_coords = np.asarray([by_id[str(spot)] for spot in target_ids], dtype=float) * factor
             scale = 1.0
-    # SpatialGlue's released HLN export has array-grid coordinates but the
-    # matching microscope image has no barcode position table. Preserve the
-    # grid for graphs and derive a stable image-space placement for display.
     if image is not None and image_coords is None and name == "hln_spatialglue":
         from PIL import Image
         width, height = Image.open(image).size
@@ -205,7 +187,6 @@ def load_dataset(alias, data_dir=None):
         image_coords = np.column_stack((np.interp(coords[:, 0], [lo[0], hi[0]], [0.11 * width, 0.91 * width]),
                                         np.interp(coords[:, 1], [lo[1], hi[1]], [0.04 * height, 0.98 * height])))
     return Dataset(name, molecular["gene_expression"], coords, extras, labels, ids, image, scale, image_coords, reference_info, evaluation_references).validate()
-
 
 def load_matrix(source, kind="expression", key=None):
     """Read numeric NPY, CSV (optional header), or a named MAT matrix. No pickle."""

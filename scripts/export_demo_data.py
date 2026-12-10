@@ -1,4 +1,4 @@
-"""Export precomputed Omiclus runs, dataset metadata, and tissue previews."""
+"""Export precomputed OmiClus runs, dataset metadata, and tissue previews."""
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -28,7 +28,6 @@ from src.data import DEFAULT_DATA_ROOT
 
 OUT_DIR = ROOT / "frontend" / "public" / "demo-data"
 
-
 def export_all() -> None:
     if OUT_DIR.exists():
         shutil.rmtree(OUT_DIR)
@@ -48,7 +47,6 @@ def export_all() -> None:
         detail = get_dataset_detail(ds_id).model_dump()
         (OUT_DIR / "datasets" / f"{ds_id}.json").write_text(json.dumps(detail), encoding="utf-8")
 
-        # Export compressed/lowres tissue image if available
         folder = Path(DEFAULT_DATA_ROOT) / ds_id
         lowres = folder / "modality_2_images" / "lowres.png"
         hires = folder / "modality_2_images" / "hires.png"
@@ -56,7 +54,6 @@ def export_all() -> None:
         if src_img is not None:
             shutil.copy2(src_img, OUT_DIR / "images" / f"{ds_id}.png")
 
-        # Export first 250 spot details per dataset for instant static sample inspection
         ds = get_dataset(ds_id)
         sample_profiles = {}
         for sid in ds.spot_ids[:250]:
@@ -66,13 +63,11 @@ def export_all() -> None:
             sample_profiles[s_str] = s_det
         (OUT_DIR / "samples" / f"{ds_id}.json").write_text(json.dumps(sample_profiles), encoding="utf-8")
 
-        # Prepare molecular + spatial views for fast, reliable static export
         prep_cfg = PrepareRequest(dimensions=32, max_features=2000, neighbors=6, graph_type="knn", seed=0)
         prepare_views_sync(ds_id, prep_cfg, selection="molecular")
         prep = _PREP_CACHE[(*_prep_key(ds_id, prep_cfg), "molecular")]
         available = list(prep.views.keys())
 
-        # Build representative single-view vs multi-view configurations for Multi-View Comparison
         configs: list[tuple[str, list[str]]] = [("RNA (X1)", ["X1"])]
         if "X_adt" in available:
             configs.append(("ADT (X_adt)", ["X_adt"]))
@@ -81,7 +76,7 @@ def export_all() -> None:
         if "H1" in available:
             configs.append(("Spatial RNA (H1)", ["H1"]))
         molecular_views = [v for v in available if v not in {"X2", "H2"}]
-        configs.append(("Multi-View Omiclus", molecular_views))
+        configs.append(("Multi-View OmiClus", molecular_views))
 
         k_val = int(DATASET_CATALOG[ds_id]["default_k"])
         for label_name, view_list in configs:
@@ -100,7 +95,6 @@ def export_all() -> None:
             cached = _RESULT_CACHE[rid].response
             cached.is_precomputed = True
             cached.title = f"{DATASET_CATALOG[ds_id]['title']} · {label_name}"
-            # Make deterministic static result_id
             safe_tag = label_name.lower().replace(" ", "_").replace("(", "").replace(")", "")
             static_id = f"demo_{ds_id}_{safe_tag}"
             cached.result_id = static_id
@@ -128,7 +122,6 @@ def export_all() -> None:
 
     (OUT_DIR / "experiments.json").write_text(json.dumps(experiments_index, indent=2), encoding="utf-8")
     print(f"[export] Done! Exported {len(experiments_index)} real precomputed experiments to {OUT_DIR}")
-
 
 if __name__ == "__main__":
     export_all()

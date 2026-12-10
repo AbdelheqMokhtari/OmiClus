@@ -68,12 +68,10 @@ DATASET_CATALOG: dict[str, dict[str, Any]] = {
     },
 }
 
-
 _CUSTOM_DATASETS: dict[str, Dataset] = {}
 _CUSTOM_META: dict[str, dict[str, Any]] = {}
 _CUSTOM_IMAGE_BYTES: dict[str, bytes] = {}
 _BENCHMARK_LOAD_LOCKS = {dataset_id: Lock() for dataset_id in DATASET_CATALOG}
-
 
 def register_custom_dataset(
     name: str,
@@ -115,21 +113,17 @@ def register_custom_dataset(
     }
     return _build_summary(clean_id, ds, _CUSTOM_META[clean_id], {})
 
-
 @lru_cache(maxsize=8)
 def _load_benchmark(dataset_id: str) -> Dataset:
     return load_dataset(dataset_id)
-
 
 def get_dataset(dataset_id: str) -> Dataset:
     if dataset_id in _CUSTOM_DATASETS:
         return _CUSTOM_DATASETS[dataset_id]
     if dataset_id not in DATASET_CATALOG:
         raise KeyError(f"Unknown dataset {dataset_id!r}")
-    # Detail and sample requests arrive together when opening the explorer.
     with _BENCHMARK_LOAD_LOCKS[dataset_id]:
         return _load_benchmark(dataset_id)
-
 
 @lru_cache(maxsize=8)
 def _load_dataset_info_json(dataset_id: str) -> dict[str, Any]:
@@ -137,7 +131,6 @@ def _load_dataset_info_json(dataset_id: str) -> dict[str, Any]:
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
     return {}
-
 
 @lru_cache(maxsize=8)
 def _load_feature_names(dataset_id: str) -> dict[str, list[str]]:
@@ -167,13 +160,11 @@ def _load_feature_names(dataset_id: str) -> dict[str, list[str]]:
                 names[key] = [str(np.asarray(x).reshape(-1)[0]) for x in arr]
     return names
 
-
 def _image_dimensions(image) -> tuple[int, int] | None:
     if image is None:
         return None
     with Image.open(image) as img:
         return img.size
-
 
 def _build_modalities(rna_shape, extra_shapes, image_dimensions, info: dict[str, Any]) -> list[ModalityInfo]:
     n_spots, n_genes = rna_shape
@@ -220,7 +211,6 @@ def _build_modalities(rna_shape, extra_shapes, image_dimensions, info: dict[str,
     )
     return modalities
 
-
 def _make_summary(
     dataset_id, meta, info, rna_shape, extra_shapes, image_dimensions, has_reference, n_classes
 ) -> DatasetSummary:
@@ -242,14 +232,12 @@ def _make_summary(
         paper_reference=meta.get("paper_reference"),
     )
 
-
 def _build_summary(dataset_id, ds, meta, info) -> DatasetSummary:
     ref = reference_summary(ds)
     return _make_summary(
         dataset_id, meta, info, ds.expression.shape, {key: mat.shape for key, mat in ds.extras.items()},
         _image_dimensions(ds.image), bool(ref["external_metrics_available"]), int(ref["n_reference_classes"]),
     )
-
 
 @lru_cache(maxsize=len(DATASET_CATALOG))
 def _benchmark_summary(dataset_id: str) -> DatasetSummary:
@@ -260,7 +248,6 @@ def _benchmark_summary(dataset_id: str) -> DatasetSummary:
     if "available" not in labels or "n_classes" not in labels:
         return _build_summary(dataset_id, get_dataset(dataset_id), meta, info)
 
-    # MAT headers contain shapes without allocating or decoding the matrices.
     shapes = {name: shape for name, shape, _ in whosmat(folder / "modality_1_gene_expression/gene_expression.mat")}
     extras = {key: shapes[key] for key in EXTRA_OMICS_KEYS if key in shapes}
     n_classes = int(labels["n_classes"])
@@ -268,7 +255,6 @@ def _benchmark_summary(dataset_id: str) -> DatasetSummary:
         dataset_id, meta, info, shapes["gene_expression"], extras, _image_dimensions(find_tissue_image(folder)),
         bool(labels["available"] and n_classes >= 2), n_classes,
     )
-
 
 def list_datasets() -> list[DatasetSummary]:
     summaries: list[DatasetSummary] = []
@@ -280,7 +266,6 @@ def list_datasets() -> list[DatasetSummary]:
     for custom_id, ds in _CUSTOM_DATASETS.items():
         summaries.append(_build_summary(custom_id, ds, _CUSTOM_META[custom_id], {}))
     return summaries
-
 
 def format_display_reference_labels(labels: np.ndarray | None) -> list[str | None]:
     """Return reference labels for UI display, shifting 0-based integer labels to 1-based."""
@@ -295,17 +280,14 @@ def format_display_reference_labels(labels: np.ndarray | None) -> list[str | Non
         return [str(int(v) + 1) if v is not None else None for v in raw]
     return raw
 
-
 def get_dataset_detail(dataset_id: str) -> DatasetDetail:
     if dataset_id in _CUSTOM_DATASETS:
         return _build_dataset_detail(dataset_id)
     return _benchmark_detail(dataset_id)
 
-
 @lru_cache(maxsize=len(DATASET_CATALOG))
 def _benchmark_detail(dataset_id: str) -> DatasetDetail:
     return _build_dataset_detail(dataset_id)
-
 
 def _build_dataset_detail(dataset_id: str) -> DatasetDetail:
     ds = get_dataset(dataset_id)
@@ -321,7 +303,6 @@ def _build_dataset_detail(dataset_id: str) -> DatasetDetail:
     if has_ref and ds.labels is not None:
         ref_labels_list = format_display_reference_labels(ds.labels)
         non_empty_refs = [v for v in ref_labels_list if v is not None]
-        # Sort numerically when all labels are integers so domains appear 1, 2, ..., K
         if non_empty_refs and all(v.isdigit() for v in non_empty_refs):
             unique_vals = sorted(set(non_empty_refs), key=int)
         else:
@@ -344,7 +325,6 @@ def _build_dataset_detail(dataset_id: str) -> DatasetDetail:
         reference_labels=ref_labels_list,
     )
 
-    # Compute lightweight feature summary (row totals & quantiles) for Dataset Explorer
     expr = ds.expression
     row_sums = np.asarray(expr.sum(axis=1)).ravel()
     detected = np.asarray((expr > 0).sum(axis=1)).ravel() if sparse.issparse(expr) else np.sum(expr > 0, axis=1)
@@ -387,12 +367,10 @@ def _build_dataset_detail(dataset_id: str) -> DatasetDetail:
         reference_preview=reference_preview,
     )
 
-
 def _histogram(values: np.ndarray, bins: int = 18) -> dict[str, list[float] | list[int]]:
     counts, edges = np.histogram(values, bins=bins)
     centers = ((edges[:-1] + edges[1:]) / 2.0).tolist()
     return {"centers": [round(float(c), 2) for c in centers], "counts": [int(c) for c in counts]}
-
 
 def list_samples(
     dataset_id: str, offset: int = 0, limit: int = 100, search: str = ""
@@ -434,11 +412,9 @@ def list_samples(
         )
     return SamplesPage(dataset_id=dataset_id, total=total, offset=offset, limit=limit, items=items)
 
-
 def _spot_index_map(dataset_id: str) -> dict[str, int]:
     ds = get_dataset(dataset_id)
     return {str(s): i for i, s in enumerate(ds.spot_ids)}
-
 
 def get_sample_detail(dataset_id: str, sample_id: str) -> SampleDetail:
     ds = get_dataset(dataset_id)
@@ -503,7 +479,6 @@ def get_sample_detail(dataset_id: str, sample_id: str) -> SampleDetail:
         extra_omics_profiles=extra_profiles,
     )
 
-
 def get_dataset_image_bytes(dataset_id: str, variant: str = "lowres") -> bytes:
     if dataset_id in _CUSTOM_IMAGE_BYTES:
         return _CUSTOM_IMAGE_BYTES[dataset_id]
@@ -518,12 +493,10 @@ def get_dataset_image_bytes(dataset_id: str, variant: str = "lowres") -> bytes:
     if image is not None:
         return image.read_bytes()
     if not folder.is_dir():
-        # Older bundles can resolve to a legacy folder in the dataset loader.
         image = get_dataset(dataset_id).image
         if isinstance(image, Path) and image.is_file():
             return image.read_bytes()
     raise FileNotFoundError(f"No image available for dataset {dataset_id!r}")
-
 
 def crop_spot_patch(dataset_id: str, sample_id: str, radius: int = 48) -> bytes:
     ds = get_dataset(dataset_id)

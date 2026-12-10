@@ -27,7 +27,6 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
       const body = await res.json();
       if (body?.detail) detail = String(body.detail);
     } catch {
-      // ignore non-json error body
     }
     throw new Error(detail);
   }

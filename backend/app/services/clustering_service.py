@@ -44,7 +44,6 @@ from backend.app.services.dataset_service import (
     get_dataset,
 )
 
-
 @dataclass
 class CachedPrep:
     prep_id: str
@@ -55,13 +54,11 @@ class CachedPrep:
     graph_nnz: int
     config: PrepareRequest
 
-
 @dataclass
 class CachedResult:
     response: ClusteringResultResponse
     run_obj: Run | None
     timestamp: str
-
 
 _PREP_CACHE: dict[tuple[Any, ...], CachedPrep] = {}
 _RESULT_CACHE: dict[str, CachedResult] = {}
@@ -70,7 +67,6 @@ _CACHE_LOCK = Lock()
 _SAVED_VIEWS_ROOT = Path(__file__).resolve().parents[3] / "outputs_local" / "saved_views"
 _SAVED_EXPERIMENTS_ROOT = Path(__file__).resolve().parents[3] / "outputs_local" / "saved_experiments"
 _EXPERIMENTS_LOADED = False
-
 
 @dataclass
 class CachedCustomView:
@@ -83,7 +79,6 @@ class CachedCustomView:
     config: dict[str, Any]
     base_matrix: np.ndarray | None = None
 
-
 def _spatial_graph_with_beta(
     coords: np.ndarray,
     neighbors: int = 6,
@@ -95,8 +90,6 @@ def _spatial_graph_with_beta(
     base = spatial_graph(coords, neighbors=neighbors, graph_type=graph_type, radius=radius)
     if abs(beta - 1.0) < 1e-9:
         return base
-    # Recover unweighted/weighted off-diagonal structure from base by zeroing diagonal,
-    # then add beta * I and re-normalize symmetrically.
     a_off = base.tolil(copy=True)
     a_off.setdiag(0.0)
     a_off = a_off.tocsr()
@@ -108,7 +101,6 @@ def _spatial_graph_with_beta(
     inv_sqrt = np.where(degree > 0, 1.0 / np.sqrt(np.maximum(degree, 1e-12)), 0.0)
     d = sparse.diags(inv_sqrt)
     return (d @ a_self @ d).tocsr()
-
 
 def _extract_vision_features(
     image: Any,
@@ -168,12 +160,10 @@ def _extract_vision_features(
             embeddings.append(model(torch.stack(patches)).numpy())
     return np.concatenate(embeddings)
 
-
 def _encode_tissue_view(ds, radius: int, backbone: str) -> np.ndarray:
     coords = ds.image_coords if ds.image_coords is not None else ds.coords
     scale = 1.0 if ds.image_coords is not None else ds.image_scale
     return _extract_vision_features(ds.image, coords, scale, radius, backbone=backbone)
-
 
 @lru_cache(maxsize=2)
 def _benchmark_vision_features(
@@ -181,7 +171,6 @@ def _benchmark_vision_features(
 ) -> np.ndarray:
     """Reuse patch encodings across PCA and graph settings. The file version is part of the key."""
     return _encode_tissue_view(get_dataset(dataset_id), radius, backbone)
-
 
 def _relabel_hungarian(
     pred_labels: np.ndarray, ds_labels: np.ndarray | None
@@ -228,10 +217,8 @@ def _relabel_hungarian(
             used_new.add(next_id)
 
     reordered = np.array([old_to_new.get(int(c), int(c)) for c in pred_labels], dtype=int)
-    # Compact indices if k_pred < len(ref_names) while preserving matched IDs
     color_map = {c: c for c in np.unique(reordered).tolist()}
     return reordered, color_map, label_map
-
 
 def _ensure_saved_views_loaded(dataset_id: str) -> None:
     with _CACHE_LOCK:
@@ -260,7 +247,6 @@ def _ensure_saved_views_loaded(dataset_id: str) -> None:
     with _CACHE_LOCK:
         _CUSTOM_VIEWS[dataset_id].update(loaded)
 
-
 def list_custom_views(dataset_id: str) -> list[CustomViewInfo]:
     _ensure_saved_views_loaded(dataset_id)
     with _CACHE_LOCK:
@@ -278,7 +264,6 @@ def list_custom_views(dataset_id: str) -> list[CustomViewInfo]:
         )
         for v in items
     ]
-
 
 def _molecular_matrix_no_pca(
     value: Any, max_features: int = 2000, normalization: str = "auto", is_adt: bool = False
@@ -322,7 +307,6 @@ def _molecular_matrix_no_pca(
     z = StandardScaler().fit_transform(x)
     z -= z.mean(axis=0)
     return z / max(np.linalg.norm(z) / np.sqrt(len(z)), 1e-12)
-
 
 def create_custom_view_sync(dataset_id: str, req: CustomViewCreateRequest) -> dict[str, Any]:
     _ensure_saved_views_loaded(dataset_id)
@@ -406,7 +390,6 @@ def create_custom_view_sync(dataset_id: str, req: CustomViewCreateRequest) -> di
             mat = graph @ base_mat
             desc = f"Graph ({req.graph_type}, k={req.neighbors}, β={req.beta}) × {req.base_view}"
         else:
-            # Graph as a view (equivalent to X = I propagated over the spatial graph)
             n_spots = len(ds.coords)
             n_comp = min(req.dimensions, n_spots - 1)
             mat = TruncatedSVD(n_components=n_comp, random_state=req.seed).fit_transform(graph)
@@ -450,7 +433,6 @@ def create_custom_view_sync(dataset_id: str, req: CustomViewCreateRequest) -> di
     )
     return {"data": info.model_dump()}
 
-
 def save_custom_views(dataset_id: str, view_name: str | None = None) -> list[CustomViewInfo]:
     _ensure_saved_views_loaded(dataset_id)
     folder = _SAVED_VIEWS_ROOT / dataset_id
@@ -480,7 +462,6 @@ def save_custom_views(dataset_id: str, view_name: str | None = None) -> list[Cus
     (folder / "manifest.json").write_text(json.dumps({"views": manifest_items}, indent=2), encoding="utf-8")
     return list_custom_views(dataset_id)
 
-
 def delete_custom_view(dataset_id: str, view_name: str) -> list[CustomViewInfo]:
     _ensure_saved_views_loaded(dataset_id)
     with _CACHE_LOCK:
@@ -488,10 +469,8 @@ def delete_custom_view(dataset_id: str, view_name: str) -> list[CustomViewInfo]:
         views_map.pop(view_name, None)
     folder = _SAVED_VIEWS_ROOT / dataset_id
     if folder.exists():
-        # Re-sync disk manifest with remaining views
         save_custom_views(dataset_id)
     return list_custom_views(dataset_id)
-
 
 def _prep_key(dataset_id: str, cfg: PrepareRequest) -> tuple[Any, ...]:
     return (
@@ -505,7 +484,6 @@ def _prep_key(dataset_id: str, cfg: PrepareRequest) -> tuple[Any, ...]:
         cfg.patch_radius,
         cfg.seed,
     )
-
 
 def prepare_views_sync(dataset_id: str, cfg: PrepareRequest, selection: str = "all") -> dict[str, Any]:
     key = (*_prep_key(dataset_id, cfg), selection)
@@ -558,7 +536,6 @@ def prepare_views_sync(dataset_id: str, cfg: PrepareRequest, selection: str = "a
     )
     return {"data": payload.model_dump()}
 
-
 @threadpool_limits.wrap(limits=2)
 def _compute_2d_projections(
     embedding: np.ndarray, seed: int
@@ -590,7 +567,6 @@ def _compute_2d_projections(
         [[round(float(x), 4), round(float(y), 4)] for x, y in tsne_xy],
         [[round(float(x), 4), round(float(y), 4)] for x, y in pca_xy],
     )
-
 
 def run_clustering_sync(req: ClusteringRunRequest) -> dict[str, Any]:
     ds = get_dataset(req.dataset_id)
@@ -675,11 +651,9 @@ def run_clustering_sync(req: ClusteringRunRequest) -> dict[str, Any]:
             )
         )
 
-    # Use the last run for visualization, labels, and alpha weights
     result_obj = all_runs[-1]
     last_seed = run_seeds[-1]
 
-    # Aggregate mean +/- std across n_runs
     metric_keys = list(result_obj.report["metrics"].keys())
     agg_metrics: dict[str, float | None] = {}
     agg_std: dict[str, float | None] = {}
@@ -758,7 +732,6 @@ def run_clustering_sync(req: ClusteringRunRequest) -> dict[str, Any]:
         _RESULT_CACHE[result_id] = CachedResult(response=response, run_obj=result_obj, timestamp=now)
     return {"result_id": result_id, "data": {"result_id": result_id}}
 
-
 def _ensure_saved_experiments_loaded() -> None:
     global _EXPERIMENTS_LOADED
     if _EXPERIMENTS_LOADED:
@@ -781,7 +754,6 @@ def _ensure_saved_experiments_loaded() -> None:
         except Exception:  # noqa: BLE001
             continue
 
-
 def get_result(result_id: str) -> ClusteringResultResponse:
     _ensure_saved_experiments_loaded()
     with _CACHE_LOCK:
@@ -789,7 +761,6 @@ def get_result(result_id: str) -> ClusteringResultResponse:
     if item is not None:
         return item.response
     raise KeyError(f"Result {result_id!r} not found.")
-
 
 def save_experiment(result_id: str) -> ClusteringResultResponse:
     _ensure_saved_experiments_loaded()
@@ -803,7 +774,6 @@ def save_experiment(result_id: str) -> ClusteringResultResponse:
     (_SAVED_EXPERIMENTS_ROOT / f"{result_id}.json").write_text(payload, encoding="utf-8")
     return item.response
 
-
 def delete_experiment(result_id: str) -> list[ExperimentSummary]:
     _ensure_saved_experiments_loaded()
     with _CACHE_LOCK:
@@ -812,7 +782,6 @@ def delete_experiment(result_id: str) -> list[ExperimentSummary]:
     if disk_path.exists():
         disk_path.unlink()
     return list_experiments()
-
 
 def export_result_bytes(result_id: str, fmt: str) -> tuple[bytes, str, str]:
     with _CACHE_LOCK:
@@ -836,7 +805,6 @@ def export_result_bytes(result_id: str, fmt: str) -> tuple[bytes, str, str]:
         write_mat(buf, item.run_obj, ds)
         return buf.getvalue(), "application/octet-stream", f"{result_id}_lmgec.mat"
     raise ValueError(f"Unsupported export format: {fmt}")
-
 
 def list_experiments() -> list[ExperimentSummary]:
     _ensure_saved_experiments_loaded()
@@ -862,7 +830,6 @@ def list_experiments() -> list[ExperimentSummary]:
                 )
             )
     return experiments
-
 
 def compute_elbow_sync(req: ElbowRequest) -> dict[str, Any]:
     ds = get_dataset(req.dataset_id)
@@ -951,7 +918,6 @@ def compute_elbow_sync(req: ElbowRequest) -> dict[str, Any]:
             "has_reference": ds.labels is not None and any(v is not None for v in nmis),
         }
     }
-
 
 def run_optuna_sync(req: OptunaRequest) -> dict[str, Any]:
     import optuna

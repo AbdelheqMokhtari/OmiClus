@@ -32,13 +32,12 @@ export const OverviewPage: React.FC = () => {
 
  return (
  <div className="mx-auto max-w-7xl space-y-6 p-6">
- {/* Hero / Project Abstract */}
  <section className="rounded-2xl border border-line bg-card p-6 shadow-sm ">
  <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
  <div className="max-w-3xl space-y-3">
  <div className="inline-flex items-center gap-2 rounded-full border border-accent bg-accent-soft px-3 py-1 text-xs font-semibold text-accent ">
  <FlaskConical className="h-3.5 w-3.5" />
- <span>DASFAA 2027 Research Demonstration · Omiclus</span>
+ <span>OmiClus · Spatial Multi-Omics Clustering</span>
  </div>
  <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl ">
  Multi-View &amp; Multimodal Spatial Domain Clustering
@@ -46,7 +45,7 @@ export const OverviewPage: React.FC = () => {
  <p className="text-sm leading-relaxed text-muted ">
  Interactive biomedical research platform showcasing{" "}
  <strong className="font-semibold text-ink ">
- Omiclus with Linear Multi-view Graph Embedding and Clustering (LMGEC)
+ OmiClus with Linear Multi-view Graph Embedding and Clustering (LMGEC)
  </strong>
  . Combines sparse-filtered transcriptomics (RNA), surface proteomics (ADT), chromatin
  accessibility (ATAC), tissue microscopy patches, and spatially propagated graph views
@@ -73,7 +72,6 @@ export const OverviewPage: React.FC = () => {
  </div>
  </div>
 
- {/* Key Statistics */}
  <div className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-5 sm:grid-cols-4 ">
  <div className="rounded-xl bg-subtle p-3.5 ">
  <div className="flex items-center gap-2 text-xs font-medium text-muted ">
@@ -114,7 +112,6 @@ export const OverviewPage: React.FC = () => {
  </div>
  </section>
 
- {/* Datasets Grid */}
  <section className="space-y-3">
  <div className="flex items-center justify-between">
  <h2 className="text-base font-semibold text-ink ">
@@ -204,7 +201,6 @@ export const OverviewPage: React.FC = () => {
  )}
  </section>
 
- {/* Precomputed Experiments */}
  <section className="rounded-2xl border border-line bg-card p-5 shadow-sm ">
  <div className="mb-3 flex items-center justify-between">
  <div>
@@ -212,7 +208,7 @@ export const OverviewPage: React.FC = () => {
  Saved &amp; Precomputed Experiments
  </h2>
  <p className="text-xs text-muted ">
- Open an Omiclus run to inspect its spatial map and embeddings.
+ Open an OmiClus run to inspect its spatial map and embeddings.
  </p>
  </div>
  </div>
@@ -270,12 +266,11 @@ export const OverviewPage: React.FC = () => {
  )}
  </section>
 
- {/* Research Prototype Notice */}
  <div className="flex items-start gap-3 rounded-xl border border-tertiary/40 bg-tertiary-soft p-4 text-xs text-tertiary ">
  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-tertiary" />
  <div>
  <strong className="font-semibold">Academic Research Prototype:</strong> This application
- is designed for scientific exploration and benchmark demonstration at DASFAA 2027. It is
+ is designed for scientific exploration and benchmark evaluation. It is
  not a medical device and is not intended for clinical diagnosis or patient care.
  </div>
  </div>

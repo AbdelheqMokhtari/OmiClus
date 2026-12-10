@@ -54,16 +54,15 @@ const Shell: React.FC = () => {
 
  return (
  <div className="min-h-screen bg-surface text-ink transition-colors duration-150">
- {/* Top Scientific Header */}
  <header className="sticky top-0 z-30 flex h-15 items-center justify-between border-b border-line bg-card/95 px-5 backdrop-blur-sm transition-colors duration-150">
  <div className="flex items-center gap-2.5">
  <img
  src={theme === "dark" ? "/logo-dark.png" : "/logo-light.png"}
- alt="Omiclus logo"
+ alt="OmiClus logo"
  className="h-8 w-8 object-contain"
  />
  <div className="text-base font-bold tracking-tight text-ink">
- Omiclus
+ OmiClus
  </div>
  </div>
 
@@ -110,7 +109,6 @@ const Shell: React.FC = () => {
  </div>
  </header>
 
- {/* Mobile Nav */}
  <div className="flex gap-1 overflow-x-auto border-b border-line bg-card px-3 py-1.5 md:hidden">
  {NAV_ITEMS.map(({ id, label }) => (
  <button
@@ -128,7 +126,6 @@ const Shell: React.FC = () => {
  ))}
  </div>
 
- {/* Main View */}
  <ErrorBoundary>
  <Suspense
  fallback={

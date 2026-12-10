@@ -47,7 +47,6 @@ export const ClusterAnalysisPage: React.FC = () => {
  queryFn: () => api.getDatasetDetail(activeDatasetId),
  });
 
- // Side-by-side Predicted vs Reference plots
  const sideBySidePlots = useMemo(() => {
  if (!result) return null;
  const ct = getChartTheme(theme);
@@ -170,7 +169,6 @@ export const ClusterAnalysisPage: React.FC = () => {
  };
  }, [result, datasetDetail, compareMode, theme]);
 
- // Square Confusion Matrix (Predicted vs Reference)
  const confusionChart = useMemo(() => {
  if (!result?.reference_labels_available || !result.reference_labels) return null;
  const ct = getChartTheme(theme);
@@ -231,7 +229,6 @@ export const ClusterAnalysisPage: React.FC = () => {
  return { data, layout, isSquare };
  }, [result, theme]);
 
- // Cluster size distribution chart
  const sizeChart = useMemo(() => {
  if (!result) return null;
  const ct = getChartTheme(theme);
@@ -261,7 +258,6 @@ export const ClusterAnalysisPage: React.FC = () => {
  return { data, layout };
  }, [result, theme]);
 
- // Convergence loss curve
  const lossChart = useMemo(() => {
  if (!result?.logs?.length) return null;
  const ct = getChartTheme(theme);
@@ -276,7 +272,7 @@ export const ClusterAnalysisPage: React.FC = () => {
  },
  ];
  const layout: Partial<Layout> = {
- title: { text: "Omiclus Objective Loss Convergence", font: { size: 13, color: ct.text } },
+ title: { text: "OmiClus Objective Loss Convergence", font: { size: 13, color: ct.text } },
  margin: { t: 38, r: 16, b: 40, l: 56 },
  paper_bgcolor: "transparent",
  plot_bgcolor: "transparent",
@@ -310,7 +306,6 @@ export const ClusterAnalysisPage: React.FC = () => {
 
  return (
  <div className="mx-auto max-w-7xl space-y-6 p-6">
- {/* Header + Experiment Selector + Save/Delete */}
  <div className="flex flex-wrap items-center justify-between gap-4 sci-card p-5">
  <div>
  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-accent">
@@ -386,7 +381,6 @@ export const ClusterAnalysisPage: React.FC = () => {
  </div>
  ) : (
  <>
- {/* Metrics Strip */}
  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
  {[
  [
@@ -459,7 +453,6 @@ export const ClusterAnalysisPage: React.FC = () => {
  ))}
  </div>
 
- {/* Side-by-Side Predicted vs Reference Comparison */}
  {sideBySidePlots && (
  <div className="sci-card p-4">
  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -508,7 +501,6 @@ export const ClusterAnalysisPage: React.FC = () => {
  </div>
  )}
 
- {/* Confusion Matrix + Cluster Size Distribution */}
  <div className={`grid gap-6 ${confusionChart ? "lg:grid-cols-2" : "grid-cols-1"}`}>
  {confusionChart && (
  <div className="flex items-center justify-center sci-card p-4">
@@ -522,14 +514,12 @@ export const ClusterAnalysisPage: React.FC = () => {
  </div>
  </div>
 
- {/* Convergence Loss */}
  {lossChart && (
  <div className="h-64 sci-card p-4">
  <PlotlyChart data={lossChart.data} layout={lossChart.layout} />
  </div>
  )}
 
- {/* Discovered Domains Table + Right Sample Inspector */}
  <div className="grid gap-6 lg:grid-cols-3">
  <div className="rounded-2xl border border-line/90 bg-card p-5 shadow-sm lg:col-span-2 ">
  <h2 className="mb-3 text-sm font-semibold text-ink">

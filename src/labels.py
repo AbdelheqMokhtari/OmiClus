@@ -11,7 +11,6 @@ LABEL_KEYS = {"truelabels", "truelabel", "groundtruth", "groundtruthlabels",
               "annotation", "annotations", "celltype", "celltypes", "classlabels"}
 MISSING = {"", "nan", "none", "null", "na", "n/a", "unknown", "unlabeled", "unlabelled", "-1", "-1.0"}
 
-
 def label_vector(value):
     """Normalize MATLAB cells/numeric vectors without turning missing into a class."""
     result = []
@@ -33,14 +32,11 @@ def label_vector(value):
         result.append(text)
     return np.asarray(result, dtype=str)
 
-
 def reference_mask(value):
     return label_vector(value) != ""
 
-
 def _key(name):
     return re.sub(r"[^a-z0-9]", "", name.lower())
-
 
 def find_mat_labels(payload):
     """Return (field path, labels, optional IDs) from top-level or nested structs."""
@@ -74,7 +70,6 @@ def find_mat_labels(payload):
     visit(payload)
     return found
 
-
 def align_reference(labels, source_ids, target_ids):
     labels = label_vector(labels)
     target_ids = np.asarray(target_ids).astype(str)
@@ -82,7 +77,6 @@ def align_reference(labels, source_ids, target_ids):
         if len(labels) != len(target_ids):
             raise ValueError("Reference labels without spot IDs must have one entry per expression row.")
         return labels
-    # Barcode arrays are strings, not labels: do not interpret IDs such as -1 as missing.
     source_ids = np.array([str(np.asarray(x).reshape(-1)[0]) for x in np.asarray(source_ids).reshape(-1)])
     if len(source_ids) != len(labels) or len(set(source_ids)) != len(source_ids):
         raise ValueError("Reference spot IDs must be unique and match the label count.")
@@ -90,7 +84,6 @@ def align_reference(labels, source_ids, target_ids):
         raise ValueError("Reference annotations have no spot IDs in common with this dataset.")
     lookup = dict(zip(source_ids, labels))
     return np.array([lookup.get(spot, "") for spot in target_ids])
-
 
 def reference_summary(dataset):
     if dataset.labels is None:

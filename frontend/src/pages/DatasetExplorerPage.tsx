@@ -35,7 +35,6 @@ export const DatasetExplorerPage: React.FC = () => {
  const [pageOffset, setPageOffset] = useState(0);
  const pageLimit = 50;
 
- // Custom Upload state
  const [showUpload, setShowUpload] = useState(false);
  const [uploadName, setUploadName] = useState("My_Tissue");
  const [exprFile, setExprFile] = useState<File | null>(null);
@@ -45,7 +44,6 @@ export const DatasetExplorerPage: React.FC = () => {
  const [uploading, setUploading] = useState(false);
  const [uploadError, setUploadError] = useState<string | null>(null);
 
- // Flexible View Builder state
  const [viewName, setViewName] = useState("RNA_pca");
  const [viewSource, setViewSource] = useState<"rna" | "adt" | "atac" | "image" | "graph">("rna");
  const [backbone, setBackbone] = useState<"resnet18" | "resnet50" | "vgg16">("resnet18");
@@ -87,7 +85,6 @@ export const DatasetExplorerPage: React.FC = () => {
  queryFn: () => api.listSamples(selectedDatasetId, pageOffset, pageLimit, search),
  });
 
- // Available raw sources for the selected dataset
  const availableSources = useMemo(() => {
  const opts: Array<{ value: "rna" | "adt" | "atac" | "image" | "graph"; label: string }> = [
  { value: "rna", label: "Gene Expression (RNA)" },
@@ -105,7 +102,6 @@ export const DatasetExplorerPage: React.FC = () => {
  return opts;
  }, [detail]);
 
- // Reference Domains Distribution bar chart
  const domainDistChart = useMemo(() => {
  const refPrev = detail?.reference_preview;
  if (!refPrev?.has_reference || !refPrev.domain_counts.length) return null;
@@ -140,7 +136,6 @@ export const DatasetExplorerPage: React.FC = () => {
  return { data, layout };
  }, [detail, theme]);
 
- // Spatial Spots with Reference Domain Colors
  const refSpatialChart = useMemo(() => {
  const refPrev = detail?.reference_preview;
  if (!refPrev || !refPrev.spatial_coords.length) return null;
@@ -285,7 +280,6 @@ export const DatasetExplorerPage: React.FC = () => {
  seed: 0,
  });
  await queryClient.invalidateQueries({ queryKey: ["custom-views", selectedDatasetId] });
- // Suggest next convenient default name
  setViewName((prev) => (prev.endsWith("_2") ? prev : `${prev}_new`));
  } catch (err) {
  setViewError(err instanceof Error ? err.message : "Failed to construct view");
@@ -321,7 +315,6 @@ export const DatasetExplorerPage: React.FC = () => {
 
  return (
  <div className="mx-auto max-w-7xl space-y-6 p-6">
- {/* Header + Dataset Picker + Upload Toggle */}
  <div className="flex flex-wrap items-center justify-between gap-4 sci-card p-5">
  <div>
  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-accent">
@@ -366,7 +359,6 @@ export const DatasetExplorerPage: React.FC = () => {
  </div>
  </div>
 
- {/* Custom Dataset Upload Panel */}
  {showUpload && (
  <form
  onSubmit={handleUploadDataset}
@@ -454,7 +446,6 @@ export const DatasetExplorerPage: React.FC = () => {
  <LoadingSkeleton className="h-72" />
  ) : (
  <>
- {/* Dataset Information Card */}
  <div className="sci-card p-5">
  <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
  <Info className="h-4 w-4 text-accent" />
@@ -483,7 +474,6 @@ export const DatasetExplorerPage: React.FC = () => {
  </div>
  </div>
 
- {/* Row 1: Tissue Microscopy Image + Spatial Spots w/ Reference Colors (2-column layout) */}
  <div className="grid gap-6 lg:grid-cols-2">
  <div className="sci-card p-5">
  <h2 className="mb-3 text-sm font-semibold text-ink">
@@ -519,7 +509,6 @@ export const DatasetExplorerPage: React.FC = () => {
  </div>
  </div>
 
- {/* Row 2: Reference Domains Distribution */}
  {domainDistChart && (
  <div className="sci-card p-5">
  <div className="h-64">
@@ -528,7 +517,6 @@ export const DatasetExplorerPage: React.FC = () => {
  </div>
  )}
 
- {/* Flexible View & Graph Preparation Builder */}
  <div className="grid gap-6 lg:grid-cols-5">
  <form
  onSubmit={handleCreateView}
@@ -811,7 +799,6 @@ export const DatasetExplorerPage: React.FC = () => {
  </button>
  </form>
 
- {/* Constructed Views Table + Save / Delete / Go to Workspace */}
  <div className="flex flex-col justify-between rounded-2xl border border-line/90 bg-card p-5 shadow-sm lg:col-span-3 ">
  <div>
  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -917,7 +904,6 @@ export const DatasetExplorerPage: React.FC = () => {
  </div>
  </div>
 
- {/* Paginated Spot Browser + Right Sample Inspector */}
  <div className="grid gap-6 lg:grid-cols-3">
  <div className="rounded-2xl border border-line/90 bg-card p-5 shadow-sm lg:col-span-2 ">
  <div className="mb-3 flex flex-wrap items-center justify-between gap-3">

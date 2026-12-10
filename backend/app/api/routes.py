@@ -1,4 +1,4 @@
-"""FastAPI route definitions for Omiclus."""
+"""FastAPI route definitions for OmiClus."""
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 

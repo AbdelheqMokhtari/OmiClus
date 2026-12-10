@@ -1,11 +1,11 @@
-"""Pydantic schemas for the Omiclus research API."""
+"""Pydantic schemas for the OmiClus research API."""
 from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 
 class HealthResponse(BaseModel):
     status: str = "ok"
-    service: str = "spatial-lmgec-api"
+    service: str = "omiclus-api"
     datasets_available: int
     precomputed_available: int
 

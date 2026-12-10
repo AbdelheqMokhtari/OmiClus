@@ -1,4 +1,4 @@
-"""Command line entry point for Omiclus."""
+"""Command line entry point for OmiClus."""
 import argparse
 import json
 import sys
@@ -19,16 +19,12 @@ DEFAULT_K = {
 REFERENCE_DATA_ROOT = ROOT / "data_reference" if (ROOT / "data_reference").exists() else ROOT / "data"
 
 CLI_DATASET_ALIASES = {
-    # The paper-comparison names use the released SpatialGlue inputs. The old
-    # aliases remain available through hln_views/mouse_brain_anterior.
     "hln": "hln", "hln_reference": "hln",
     "mouse": "mouse_brain", "mb_reference": "mouse_brain",
 }
 
-
 def _number(value):
     return None if value is None else round(float(value), 4)
-
 
 def _short_report(result, dataset):
     metrics = {key: _number(value) for key, value in result.report["metrics"].items()}
@@ -47,7 +43,6 @@ def _short_report(result, dataset):
         "comparison_reference": "Liu et al., AAAI 2026 CRCT (DOI: 10.1609/aaai.v40i9.37646)",
     }
 
-
 def _attach_image(dataset, alias, image_arg, data_dir):
     """Opt-in histology image, with benchmark grid-to-pixel scaling when needed."""
     root = Path(data_dir)
@@ -59,9 +54,6 @@ def _attach_image(dataset, alias, image_arg, data_dir):
             raise ValueError(f"Image file does not exist: {image}")
         dataset.image = image
         return
-    # CLI aliases may be renamed to their canonical output name (for example
-    # ``hln`` is reported as ``hln`` while its source folder is
-    # ``hln_spatialglue``). Resolve the source folder from the alias first.
     source_name = {"hln": "hln", "mouse": "mouse_brain"}.get(alias, dataset.name)
     folder = root / source_name
     for candidate in (folder / "modality_2_images/hires.png", folder / "modality_2_images/tissue_hires_image.png",
@@ -74,20 +66,15 @@ def _attach_image(dataset, alias, image_arg, data_dir):
                 key = "tissue_lowres_scalef" if "lowres" in candidate.name else "tissue_hires_scalef"
                 dataset.image_scale = float(factors["spot_diameter_fullres"]) * float(factors[key])
             return
-    # The released SpatialGlue h5ad contains grid coordinates but no image.
-    # These are the matching 10x full-resolution images supplied with the repo.
     big_images = {"hln": ROOT / "data/V1_Human_Lymph_Node/image.tif",
                   "mouse": ROOT / "data/V1_Mouse_Brain_Sagittal_Anterior/image.tif"}
     image = big_images.get(alias)
     if image is None or not image.exists():
         raise ValueError(f"No automatic histology image is configured for {alias}; pass --image PATH.")
     dataset.image = image
-    # Visium grid coordinates in the benchmark are array indices. The matching
-    # full-resolution scale factor is stored beside the supplied 10x image.
     scale_file = image.parent / "spatial/scalefactors_json.json"
     if scale_file.exists():
         dataset.image_scale = float(json.loads(scale_file.read_text())["spot_diameter_fullres"])
-
 
 def _save_cli_result(result, dataset, base_dir, timestamp, plots=True):
     folder = Path(base_dir) / dataset.name / timestamp
@@ -107,9 +94,8 @@ def _save_cli_result(result, dataset, base_dir, timestamp, plots=True):
             plt.close(figure)
     return folder, report
 
-
 def parser():
-    p = argparse.ArgumentParser(description="Omiclus for spatial multi-omics clustering")
+    p = argparse.ArgumentParser(description="OmiClus for spatial multi-omics clustering")
     p.add_argument("--dataset", default="hln", help="hln, mouse, sim, stereo, spots, folder name, or all")
     p.add_argument("--data-dir", type=Path, default=REFERENCE_DATA_ROOT)
     p.add_argument("--k", "--K", "-K", type=int, help="Number of clusters (HLN defaults to 10; override explicitly when needed)")
@@ -134,7 +120,6 @@ def parser():
     p.add_argument("--no-plots", action="store_true", help="Skip visualization PNGs")
     return p
 
-
 def main(argv=None):
     p = parser()
     args = p.parse_args(argv)
@@ -145,13 +130,9 @@ def main(argv=None):
     try:
         for alias in aliases:
             dataset = load_dataset(CLI_DATASET_ALIASES.get(alias, alias), args.data_dir)
-            # Histology is opt-in on the CLI; keeping the reference image in
-            # data_reference must not silently add image features to a run.
             if args.image is None:
                 dataset.image = None
                 dataset.image_coords = None
-            # Keep the public CLI result namespace canonical even though the
-            # exact source export is stored separately for provenance.
             if alias == "hln":
                 dataset.name = "hln"
             if args.image is not None:
@@ -180,7 +161,6 @@ def main(argv=None):
         print(f"{p.prog}: {exc}", file=sys.stderr)
         return 2
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -10,7 +10,6 @@ from sklearn.cluster import KMeans
 from sklearn.utils.extmath import randomized_svd
 from threadpoolctl import threadpool_limits
 
-
 @dataclass
 class LMGECResult:
     labels: np.ndarray
@@ -19,21 +18,17 @@ class LMGECResult:
     weights: np.ndarray
     logs: list
 
-
 def update_rule_W(x, f, g):
     u, _, vh = torch.linalg.svd(x.T @ f[g], full_matrices=False)
     return u @ vh
-
 
 def update_rule_F(z, g, k):
     sums = torch.zeros((k, z.shape[1]), dtype=z.dtype, device=z.device)
     sums.index_add_(0, g, z)
     return sums / torch.bincount(g, minlength=k).clamp_min(1)[:, None]
 
-
 def update_rule_G(z, f):
     return torch.cdist(z, f).argmin(dim=1)
-
 
 def _repair_empty(g, z, f, k):
     """Move the worst represented eligible point from a non-singleton cluster."""
@@ -47,14 +42,11 @@ def _repair_empty(g, z, f, k):
         counts[missing] += 1
     return g
 
-
 @threadpool_limits.wrap(limits=2)
 @torch.no_grad()
 def lmgec(views, k, m=None, temperature=10.0, max_iter=30, tolerance=1e-6, seed=0):
     if not views:
         raise ValueError("Select at least one view.")
-    # MAT readers return Fortran-order arrays; canonicalize layout so LAPACK
-    # chooses the same basis for rank-deficient updates after a round trip.
     arrays = [np.ascontiguousarray(x, dtype=np.float64) for x in views]
     n = arrays[0].shape[0]
     if any(x.ndim != 2 or x.shape[0] != n or x.shape[1] < 1 or not np.isfinite(x).all() for x in arrays):
@@ -74,7 +66,6 @@ def lmgec(views, k, m=None, temperature=10.0, max_iter=30, tolerance=1e-6, seed=
         km = KMeans(k, n_init=10, random_state=seed).fit(z)
         projections.append(torch.from_numpy(z))
         inertias.append(np.linalg.norm(z - km.cluster_centers_[km.labels_]))
-    # Equivalent normalized exponential weights, stable even at low temperature.
     weights = torch.softmax(-torch.tensor(inertias, dtype=torch.float64) / temperature, dim=0)
     z = sum(w * p for w, p in zip(weights, projections))
     if len(np.unique(z.numpy(), axis=0)) < k:

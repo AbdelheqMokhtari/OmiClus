@@ -1,1 +1,1 @@
-"""FastAPI backend package for Omiclus."""
+"""FastAPI backend package for OmiClus."""

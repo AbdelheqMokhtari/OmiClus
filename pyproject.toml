@@ -3,11 +3,21 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "spatial-lmgec-demo"
+name = "omiclus"
 version = "0.1.0"
-description = "Omiclus spatial multi-omics exploration and clustering"
+description = "Interactive spatial multi-omics domain discovery and clustering"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+  {name = "Abdelheq Mokhtari", email = "abdelheq.mokhtari@u-pariscite.fr"},
+  {name = "Lazhar Labiod", email = "lazhar.labiod@u-paris.fr"},
+  {name = "Mohamed Nadif", email = "mohamed.nadif@u-paris.fr"},
+]
 requires-python = ">=3.10"
 dynamic = ["dependencies"]
+
+[project.urls]
+Repository = "https://github.com/AbdelheqMokhtari/omiclus"
 
 [project.scripts]
 omiclus = "cli:main"
