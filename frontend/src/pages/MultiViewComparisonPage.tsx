@@ -70,7 +70,7 @@ export const MultiViewComparisonPage: React.FC = () => {
  <span>Multi-View Comparison</span>
  </div>
  <h1 className="mt-1 text-xl font-bold text-ink">
- Single-View vs. Multimodal Omiclust Comparison
+ Single-View vs. Multimodal Omiclus Comparison
  </h1>
  <p className="mt-0.5 text-xs text-muted">
  Compare actual computed runs side-by-side across individual modalities, spatially propagated views, and fused multi-view representations.

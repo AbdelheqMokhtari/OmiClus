@@ -322,7 +322,7 @@ export const ModelSelectionPage: React.FC = () => {
  <span>Model Selection · K-Finding &amp; Optuna Search</span>
  </div>
  <h1 className="mt-1 text-xl font-bold text-ink">
- Choose K &amp; Optimize Omiclust Hyperparameters
+ Choose K &amp; Optimize Omiclus Hyperparameters
  </h1>
  </div>
 
@@ -651,7 +651,7 @@ export const ModelSelectionPage: React.FC = () => {
  <div className="space-y-2.5">
  <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-secondary">
  <Award className="h-4 w-4" />
- <span>Best Omiclust Configuration</span>
+ <span>Best Omiclus Configuration</span>
  </div>
  <div className="text-lg font-bold text-ink">
  {optunaResult.metric}: {optunaResult.best_value.toFixed(4)}

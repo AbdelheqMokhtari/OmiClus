@@ -1,6 +1,6 @@
-# Omiclust — Multi-View Spatial Domain Clustering
+# Omiclus — Multi-View Spatial Domain Clustering
 
-Omiclust is an interactive research platform for preparing, clustering, and comparing representations of spatial multi-omics data. It uses Linear Multi-view Graph Embedding and Clustering (LMGEC) as its clustering backbone.
+Omiclus is an interactive research platform for preparing, clustering, and comparing representations of spatial multi-omics data. It uses Linear Multi-view Graph Embedding and Clustering (LMGEC) as its clustering backbone.
 
 ---
 
@@ -46,8 +46,8 @@ Or simply run `make install` once `.venv` exists.
 
 ### 2. Workspace (Second Tab)
 - **Dataset & Views**: Choose any benchmark or uploaded dataset and select the created views to combine.
-- **Domains ($K$) & Robustness (`Runs`)**: Choose the number of domains $K$ and optionally run Omiclust multiple times (`1–20` runs) to report `mean ± std` metrics (displaying the final run's maps and $\alpha$ weights).
-- **Omiclust Hyperparameters**: Configure `Temperature`, `Embedding Dim (p)` (default $K + 1$), `Max Iterations`, and optional `Seed` (leave blank for random).
+- **Domains ($K$) & Robustness (`Runs`)**: Choose the number of domains $K$ and optionally run Omiclus multiple times (`1–20` runs) to report `mean ± std` metrics (displaying the final run's maps and $\alpha$ weights).
+- **Omiclus Hyperparameters**: Configure `Temperature`, `Embedding Dim (p)` (default $K + 1$), `Max Iterations`, and optional `Seed` (leave blank for random).
 - **Interactive Visualization & Spot Inspector**: Explore **Split** (`Spatial + UMAP/t-SNE/PCA`), **Spatial**, **UMAP**, **t-SNE**, and **PCA** views, toggle **Compare w/ Reference** when reference labels exist, filter clusters, export `.csv`/`.mat`, or click **Keep Run** to save the experiment.
 
 ### 3. Optuna & K-Finding (Third Tab)
@@ -93,7 +93,7 @@ The standardized benchmark datasets (`data/`) can be downloaded and prepared fro
 ## CLI, Legacy Streamlit & Deployment
 
 - **Run Tests**: `make test` (or `.venv/bin/pytest -q`)
-- **CLI Usage**: `.venv/bin/omiclust --dataset sim --no-save --no-plots` after an editable install. The `LMGEC` entry point also works.
+- **CLI Usage**: `.venv/bin/omiclus --dataset sim --no-save --no-plots` after an editable install. The `LMGEC` entry point also works.
 - **Legacy Streamlit**: `.venv/bin/streamlit run app.py`
 - **Docker**: `make docker-up` (Backend on `:8000`, Frontend on `:4173`)
 - **Static Demo Mode (Vercel)**: Export precomputed bundles with `.venv/bin/python scripts/export_demo_data.py` and build with `VITE_STATIC_MODE=true npm run build` inside `frontend/`.

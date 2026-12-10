@@ -26,7 +26,7 @@ export const PlotlyRenderer: React.FC<PlotlyChartProps> = React.memo(
  modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"],
  toImageButtonOptions: {
  format: "png",
- filename: "omiclust_plot",
+ filename: "omiclus_plot",
  scale: 2,
  },
  ...config,

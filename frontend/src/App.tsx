@@ -56,10 +56,14 @@ const Shell: React.FC = () => {
  <div className="min-h-screen bg-surface text-ink transition-colors duration-150">
  {/* Top Scientific Header */}
  <header className="sticky top-0 z-30 flex h-15 items-center justify-between border-b border-line bg-card/95 px-5 backdrop-blur-sm transition-colors duration-150">
- <div className="flex items-center gap-3">
- <div className="h-8 w-8 rounded-lg border border-dashed border-line" aria-hidden="true" />
- <div className="text-sm font-semibold tracking-tight text-ink">
- Omiclust
+ <div className="flex items-center gap-2.5">
+ <img
+ src={theme === "dark" ? "/logo-dark.png" : "/logo-light.png"}
+ alt="Omiclus logo"
+ className="h-8 w-8 object-contain"
+ />
+ <div className="text-base font-bold tracking-tight text-ink">
+ Omiclus
  </div>
  </div>
 

@@ -1,5 +1,5 @@
-project = "Omiclust"
-author = "Omiclust contributors"
+project = "Omiclus"
+author = "Omiclus contributors"
 extensions = []
 master_doc = "index"
 html_theme = "alabaster"

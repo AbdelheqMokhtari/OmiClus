@@ -1,4 +1,4 @@
-"""FastAPI application entrypoint for Omiclust."""
+"""FastAPI application entrypoint for Omiclus."""
 import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.app.api.routes import router
 
 app = FastAPI(
-    title="Omiclust · DASFAA 2027 Research API",
+    title="Omiclus · DASFAA 2027 Research API",
     description="Spatial multi-omics clustering with LMGEC as the solver.",
     version="1.0.0",
 )

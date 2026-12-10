@@ -1,4 +1,4 @@
-"""Pydantic schemas for the Omiclust research API."""
+"""Pydantic schemas for the Omiclus research API."""
 from typing import Any, Literal
 from pydantic import BaseModel, Field
 

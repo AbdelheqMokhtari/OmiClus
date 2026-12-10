@@ -6,7 +6,7 @@ PYTEST ?= .venv/bin/pytest
 
 ## Start both FastAPI backend (:8000) and React frontend (:5173) in one command
 dev:
-	@echo "Starting Omiclust Backend (http://127.0.0.1:8000) and Frontend (http://localhost:5173)..."
+	@echo "Starting Omiclus Backend (http://127.0.0.1:8000) and Frontend (http://localhost:5173)..."
 	@bash -c 'trap "kill 0" EXIT; $(UVICORN) backend.app.main:app --reload --port 8000 & (cd frontend && npm run dev) & wait'
 
 run: dev
