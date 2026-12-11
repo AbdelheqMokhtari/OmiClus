@@ -19,7 +19,7 @@ frontend:
 	cd frontend && npm run dev
 
 install:
-	.venv/bin/pip install -r backend/requirements.txt
+	.venv/bin/pip install -r requirements.txt -e .
 	cd frontend && npm install
 
 test:

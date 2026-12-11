@@ -6,10 +6,9 @@
   </picture>
 </p>
 
-<h1 align="center">OmiClus</h1>
+<h1 align="center">OmiClus: Interactive Discovery of Spatial Domains from Multi-Omics Data</h1>
 
 <p align="center">
-  <strong>Interactive spatial domain discovery from multi-omics data</strong><br>
   Build flexible molecular, tissue-image, and spatial-graph views, cluster on CPU in under a second with LMGEC, and tune hyperparameters without ground-truth labels.
 </p>
 
@@ -77,7 +76,7 @@ cd omiclus
 # 1. Create virtual environment and install Python dependencies
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r backend/requirements.txt -e .
+pip install -r requirements.txt -e .
 
 # 2. Install frontend dependencies
 cd frontend && npm install && cd ..

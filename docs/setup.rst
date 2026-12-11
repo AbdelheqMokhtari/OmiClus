@@ -30,5 +30,5 @@ No automatic publication or Git operations are performed.
 
 Build this documentation::
 
-   uv pip install -r requirements-dev.txt
+   uv pip install -r requirements.txt sphinx
    sphinx-build -W -b html docs outputs_local/docs_html

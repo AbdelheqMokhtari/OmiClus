@@ -52,7 +52,7 @@ labels. They are published reference partitions, not independent manual cell
 type annotations. The UI and exported report state this distinction.
 
 Run ``python scripts/prepare_reference_annotations.py --download`` after
-installing ``requirements-data.txt`` to reproduce recovery. Each source is
+installing ``requirements.txt`` to reproduce recovery. Each source is
 checksum-verified. Sidecar ``reference_labels.mat`` files include aligned
 labels, IDs, coordinates and provenance. Source JSON files and the local audit
 record URLs, transformations and missing-label counts. Input and output
