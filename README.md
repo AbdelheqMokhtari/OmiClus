@@ -70,8 +70,8 @@ Run **Elbow-$K$** sweeps across candidate domain counts and launch **Optuna** se
 ### Installation
 
 ```bash
-git clone https://github.com/AbdelheqMokhtari/omiclus.git
-cd omiclus
+git clone https://github.com/AbdelheqMokhtari/OmiClus.git
+cd OmiClus
 
 # 1. Create virtual environment and install Python dependencies
 python3 -m venv .venv
@@ -127,7 +127,7 @@ omiclus --dataset hln --k 10 --temperature 10 --max-iter 30
 ## Project Structure
 
 ```text
-omiclus/
+OmiClus/
 ├── backend/              # FastAPI REST API, dataset/view services, LMGEC & Optuna workers
 ├── frontend/             # React + TypeScript + Vite web interface (Soft Mineral & Deep Graphite themes)
 ├── src/                  # Core LMGEC solver, view/graph builders, evaluation metrics, data loaders

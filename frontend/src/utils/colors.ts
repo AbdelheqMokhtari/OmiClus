@@ -1,24 +1,24 @@
 export const CLUSTER_PALETTE_LIGHT = [
-  "#397E78", // Teal
-  "#8D83AD", // Lavender
-  "#BD816C", // Clay
-  "#597F9C", // Muted blue
-  "#738B65", // Moss green
-  "#AE914B", // Warm ochre
-  "#4D8C8D", // Seafoam slate
-  "#A27B9B", // Dusty plum
-  "#C66E5E", // Terracotta
-  "#4B6C8B", // Steel blue
-  "#5F7D4E", // Forest sage
-  "#9B7A3B", // Bronze
-  "#6B9D96", // Mineral jade
-  "#776D96", // Muted iris
-  "#A36252", // Sienna
-  "#6B8EA8", // Mist blue
-  "#8A9E76", // Lichen
-  "#C2A359", // Straw gold
-  "#3E6B69", // Deep spruce
-  "#8C6A7B", // Mauve stone
+  "#166E64",
+  "#6B4FA3",
+  "#B84A39",
+  "#265D97",
+  "#3F7D2E",
+  "#B57B14",
+  "#0F7A8A",
+  "#9B2C78",
+  "#C4451C",
+  "#1E3F7A",
+  "#2E6B3E",
+  "#8C5A1B",
+  "#1C857A",
+  "#5B3E96",
+  "#9E3329",
+  "#2B6CB0",
+  "#538226",
+  "#A66E0C",
+  "#145452",
+  "#7A2E5C",
 ] as const;
 
 export const CLUSTER_PALETTE_DARK = [
